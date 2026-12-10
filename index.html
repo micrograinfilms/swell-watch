@@ -558,6 +558,7 @@ function windFactor(spd,dir){
 const CN=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 function compass(d){if(d==null)return '—';return CN[Math.round(((d%360)+360)%360/22.5)%16];}
 function degOf(c){const i=CN.indexOf(c.toUpperCase());return i<0?null:i*22.5;}
+function domPart(parts){return parts&&parts.length?parts.reduce((a,b)=>b.H*b.H*b.T>a.H*a.H*a.T?b:a):null;}
 function energyOf(parts){let E=0;const out=[];parts.forEach(c=>{const cr=(c.T!=null&&c.T>=P.minPeriod)?dirCredit(c.D):0;const e=cr*c.H*c.H*c.T;E+=e;out.push(Object.assign({cr,e},c));});out.sort((a,b)=>b.e-a.e||b.H-a.H);return {E,parts:out};}
 
 // ---- data ----
@@ -862,7 +863,7 @@ function renderDays(){
   });
   const sb=days.includes(selDay)?bestOfDay(selDay):null;$('forecast').style.setProperty('--sel',sb?cssCol(sb.score):'var(--line)');
   $('stem').innerHTML=days.map(d=>`<div>${d===selDay?'<i></i>':''}</div>`).join('');
-  renderDials();syncPulses();
+  renderDials();renderGaugeForDay();syncPulses();
 }
 const SHORT={crescent:'Crescent',twin:'Twin Riv.',ebey:'Ft Ebey',wp_corner:'Corner',wp_cove:'Cove',wp_groins:'Groins'};
 function bestOfDayIn(list,d){const dl=list.filter(h=>h.day===d);if(!dl.length)return null;const fut=dl.filter(h=>h.daylight&&!h.past);const day=dl.filter(h=>h.daylight);return (fut.length?fut:day.length?day:dl).reduce((a,b)=>b.score>a.score?b:a);}
@@ -914,7 +915,7 @@ function renderDials(){
   const S=SPOTS[spotKey];const at=`at ${new Date(best.t).getHours()} h`;const W=68;
   const lab=(name,main,sub,subCol)=>`<div style="min-width:0"><div class="lbl">${name} ${at}</div><div class="t"><b>${main}</b></div><div class="t2"${subCol?` style="color:${subCol}"`:''}>${sub}</div></div>`;
   const en=energyOfHour(best);
-  const top=best.A.parts[0];
+  const top=domPart(best.A.parts);
   const swell=`<div class="dial"><svg width="${W}" height="${W}" viewBox="0 0 56 56" aria-label="Swell energy ${en.toFixed(1)} of 10"><circle cx="28" cy="28" r="22" fill="none" stroke="#1E1E24" stroke-width="6"></circle><circle cx="28" cy="28" r="22" fill="none" stroke="#2EC4B6" stroke-width="6" stroke-dasharray="${arcDash(en/10,22)}" transform="rotate(-90 28 28)"></circle><text x="28" y="30" text-anchor="middle" font-size="11" fill="#F2EFE6">${en.toFixed(1)}</text><text x="28" y="39" text-anchor="middle" font-size="5.5" letter-spacing=".6" fill="#7A7A85">ENERGY</text></svg>${lab('Swell',top?`${fmtH(top.H)} @ ${top.T.toFixed(0)} s`:'none aligned',top?`${compass(top.D)} ${Math.round(top.D)}° · forecast`:'forecast')}</div>`;
   // wind: rotate so that the middle of the offshore arc points toward the sea (up)
   const offC=(P.offLo+P.offHi)/2;const rot=best.wdir==null?0:((best.wdir-offC)+180)%360; // arrow shows where wind blows TO
@@ -1017,7 +1018,15 @@ function renderVerdict(){
     row('#FFA02E','NWS forecast',best.sC,topC?`"${compass(topC.D)} ${(topC.H/0.3048).toFixed(0)} ft at ${topC.T} s"`:best.sC==null?'not issued this far ahead':'no swell listed')+
     row('#F2EFE6','Buoy, arriving',best.sD,topD?`${fmtH(topD.H)} @ ${topD.T.toFixed(0)} s ${compass(topD.D)}`:'only covers the next few hours');
 }
-function renderWindowGauge(dNow,dFc){
+function renderGaugeForDay(){
+  if(!hours.length)return;
+  const best=selDay?bestOfDay(selDay):bestOverall();
+  const fc=best?domPart(best.A.parts):null;
+  let dBuoy=null;if(realityCheck){const m=realityCheck.buoy.parts.slice().sort((x,y)=>(y.H*y.H*(y.T||0))-(x.H*x.H*(x.T||0)))[0];if(m)dBuoy=m.D;}
+  const when=best?`${fmtDay(best.day)}, ${fmtHr(best.t)}`:'';
+  renderWindowGauge(fc?fc.D:null,dBuoy,when,fc);
+}
+function renderWindowGauge(dNow,dFc,when,fc){
   const el=$('wgauge');if(!el)return;
   const lo0=P.winLo,hi0=P.winHi,fade=P.fade||0;
   const width=((hi0-lo0)%360+360)%360||360;
@@ -1038,8 +1047,8 @@ function renderWindowGauge(dNow,dFc){
   for(let deg=Math.ceil(lo/10)*10;deg<=lo+SPAN;deg+=10){const x=deg-lo;const [a1,b1]=pt(x,R+13),[a2,b2]=pt(x,R+(deg%30===0?21:17));g+=`<line x1="${f(a1)}" y1="${f(b1)}" x2="${f(a2)}" y2="${f(b2)}" stroke="#4A4A55" stroke-width="${deg%30===0?1.5:1}"></line>`;}
   for(let k=Math.ceil(lo/22.5);k*22.5<=lo+SPAN;k++){const deg=k*22.5,x=deg-lo;if(x<6||x>SPAN-6)continue;const [tx,ty]=pt(x,R+33);g+=`<text x="${f(tx)}" y="${f(ty+4)}" text-anchor="middle" font-size="11" fill="#A7A49B" letter-spacing="1">${CN[((k%16)+16)%16]}</text>`;}
   [[wlo,lo0],[whi,hi0]].forEach(([x,d])=>{const [tx,ty]=pt(x,R-26);g+=`<text x="${f(tx)}" y="${f(ty+4)}" text-anchor="middle" font-size="11" font-weight="700" fill="#3DDC84">${Math.round(((d%360)+360)%360)}°</text>`;});
-  if(dFc!=null){const x=rel(dFc);if(x>=0&&x<=SPAN){const [p1x,p1y]=pt(x,R+11),[p2x,p2y]=pt(x-2.6,R+24),[p3x,p3y]=pt(x+2.6,R+24);g+=`<polygon points="${f(p1x)},${f(p1y)} ${f(p2x)},${f(p2y)} ${f(p3x)},${f(p3y)}" fill="#FFA02E"></polygon>`;}}
-  let status='NO DIRECTION READING',scol='#7A7A85',num='—°';
+  if(dFc!=null){const x=rel(dFc);if(x>=0&&x<=SPAN){const [p1x,p1y]=pt(x,R+11),[p2x,p2y]=pt(x-2.6,R+24),[p3x,p3y]=pt(x+2.6,R+24);g+=`<polygon points="${f(p1x)},${f(p1y)} ${f(p2x)},${f(p2y)} ${f(p3x)},${f(p3y)}" fill="#2EC4B6"></polygon>`;}}
+  let status='NO SWELL IN THE FORECAST',scol='#7A7A85',num='—°';
   if(dNow!=null){
     const d=((dNow%360)+360)%360;num=`${Math.round(d)}°`;
     const x=rel(d);const xc=Math.max(0,Math.min(SPAN,x));const out=x<0||x>SPAN;
@@ -1052,10 +1061,11 @@ function renderWindowGauge(dNow,dFc){
     g+=`<line x1="${cx}" y1="${cy}" x2="${f(nx)}" y2="${f(ny)}" stroke="${scol}" stroke-width="4" stroke-linecap="round"${out?' stroke-dasharray="6 5"':''}></line>`;
   }
   g+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#FFA02E"></circle>`;
-  g+=`<text x="${cx}" y="${cy+46}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="42" font-weight="700" fill="${scol}">${num}<tspan font-size="18" dx="8" fill="#A7A49B">${dNow!=null?compass(dNow):''}</tspan></text>`;
-  g+=`<text x="${cx}" y="${cy+68}" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1.5" fill="${scol}">${status}</text>`;
-  el.innerHTML=`<svg viewBox="0 0 320 244" role="img" aria-label="Swell direction ${num}, ${status.toLowerCase()}; window ${lo0} to ${hi0} degrees">${g}</svg>`+
-    `<div class="leg"><span><span style="color:#3DDC84">■</span> window ${lo0}–${hi0}°</span><span><span style="color:${scol}">│</span> buoy now</span>${dFc!=null?'<span><span style="color:#FFA02E">▼</span> forecast, best window</span>':''}</div>`;
+  g+=`<text x="${cx}" y="${cy+24}" text-anchor="middle" font-size="11" letter-spacing="1" fill="#A7A49B">${when?('FORECAST · '+when).toUpperCase():''}</text>`;
+  g+=`<text x="${cx}" y="${cy+62}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="42" font-weight="700" fill="${scol}">${num}<tspan font-size="18" dx="8" fill="#A7A49B">${dNow!=null?compass(dNow):''}</tspan></text>`;
+  g+=`<text x="${cx}" y="${cy+84}" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1.5" fill="${scol}">${status}</text>`;
+  el.innerHTML=`<svg viewBox="0 0 320 260" role="img" aria-label="Forecast swell direction for ${when}, ${num}, ${status.toLowerCase()}; window ${lo0} to ${hi0} degrees">${g}</svg>`+
+    `<div class="leg"><span><span style="color:#3DDC84">■</span> window ${lo0}–${hi0}°</span><span><span style="color:${scol}">│</span> forecast, biggest swell${fc?` (${fmtH(fc.H)} @ ${fc.T.toFixed(0)} s)`:''} at the selected day's best hour</span>${dFc!=null?`<span><span style="color:#2EC4B6">▼</span> buoy now, ${Math.round(((dFc%360)+360)%360)}° (buoys report to the nearest 22.5°)</span>`:''}</div>`;
 }
 function renderTrend(){
   const S=SPOTS[spotKey];const b=data.buoy[S.buoyIn];const svg=$('trend'),word=$('tr-word');
@@ -1095,7 +1105,7 @@ function renderReality(){
     let why=data.buoyErr?BUOYS[S.buoyIn].name+' request failed ('+data.buoyErr+')':!data.buoy[S.buoyIn]?BUOYS[S.buoyIn].name+' has not loaded':!data.swell?'the offshore model has not loaded':'the current hour is not in the loaded forecast';
     $('b-main').textContent='no reading';$('b-kind').textContent=why;$('b-agree').textContent='confidence is not buoy-checked';$('b-out').textContent='';head.textContent='';el.innerHTML='';
     $('rose-arrow').setAttribute('opacity','0');
-    {const bo=bestOverall();renderWindowGauge(null,bo&&bo.A.parts[0]?bo.A.parts[0].D:null);}
+    renderGaugeForDay();
     return;}
   const r=realityCheck;const b=r.buoy;const main=b.parts.slice().sort((x,y)=>(y.H*y.H*(y.T||0))-(x.H*x.H*(x.T||0)))[0];
   const ago=Math.round((Date.now()-new Date(b.t).getTime())/60000);
@@ -1112,7 +1122,7 @@ function renderReality(){
   $('b-agree').textContent=s2;$('b-agree').style.color=col;
   let s3='';if(r.bOut){const c=r.bOut;const m2=c.parts.slice().sort((x,y)=>y.H-x.H)[0];const h2=m2?m2.H:c.wvht;if(h2!=null&&main)s3=`past Port Angeles: ${fmtH(h2,0)}, ${Math.round(100*h2/main.H)}% survived`;}
   $('b-out').textContent=s3;
-  {const bo=bestOverall();renderWindowGauge(main?main.D:null,bo&&bo.A.parts[0]?bo.A.parts[0].D:null);}
+  renderGaugeForDay();
   const when=new Date(b.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:TZ});
   const rows=[];
   rows.push([BUOYS[S.buoyIn].name,`${when}: ${b.parts.map(p=>`${fmtH(p.H)} at ${p.T==null?'?':p.T.toFixed(0)} s from ${compass(p.D)}${p.D==null?'':' ('+Math.round(p.D)+'°)'}`).join(', ')||'no wave data'}${b.ws!=null?`; wind ${Math.round(b.ws)} kn ${compass(b.wdir)}`:''}`]);
