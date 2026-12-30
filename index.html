@@ -1070,15 +1070,15 @@ function renderGaugeForDay(){
   let dBuoy=null;if(realityCheck){const m=realityCheck.buoy.parts.slice().sort((x,y)=>(y.H*y.H*(y.T||0))-(x.H*x.H*(x.T||0)))[0];if(m)dBuoy=m.D;}
   const when=best?`${fmtDay(best.day)}, ${fmtHr(best.t)}`:'';
   const near=best&&best.B?domPart(best.B.parts):null;
-  renderWindowGauge(fc?fc.D:null,dBuoy,when,fc,near);
+  renderWindowGauge(fc?fc.D:null,dBuoy,when,fc,near,best?energyOfHour(best):0);
 }
-function renderWindowGauge(dNow,dFc,when,fc,near){
+function renderWindowGauge(dNow,dFc,when,fc,near,energy){
   const el=$('wgauge');if(!el)return;const S=SPOTS[spotKey];const place=PTS[S.ref].name;
   const lo0=P.winLo,hi0=P.winHi,fade=P.fade||0;
   const width=((hi0-lo0)%360+360)%360||360;
   const SPAN=160,lo=lo0+width/2-SPAN/2;
   const rel=d=>{if(d==null)return null;const x=((d-lo)%360+360)%360;if(x<=SPAN)return x;return (x-SPAN)<(360-x)?x:x-360;};
-  const cx=160,cy=168,R=118;
+  const cx=160,cy=166,R=92;
   const ang=x=>Math.PI*(1-x/SPAN);
   const pt=(x,r)=>[cx+r*Math.cos(ang(x)),cy-r*Math.sin(ang(x))];
   const f=n=>n.toFixed(1);
@@ -1090,27 +1090,25 @@ function renderWindowGauge(dNow,dFc,when,fc,near){
     g+=`<path d="${arc(wlo-fade*b,wlo-fade*a,R)}" fill="none" stroke="#3DDC84" stroke-width="20" opacity="${op}"></path>`;
     g+=`<path d="${arc(whi+fade*a,whi+fade*b,R)}" fill="none" stroke="#3DDC84" stroke-width="20" opacity="${op}"></path>`;});
   g+=`<path d="${arc(wlo,whi,R)}" fill="none" stroke="#3DDC84" stroke-width="20"></path>`;
-  for(let deg=Math.ceil(lo/10)*10;deg<=lo+SPAN;deg+=10){const x=deg-lo;const [a1,b1]=pt(x,R+13),[a2,b2]=pt(x,R+(deg%30===0?21:17));g+=`<line x1="${f(a1)}" y1="${f(b1)}" x2="${f(a2)}" y2="${f(b2)}" stroke="#4A4A55" stroke-width="${deg%30===0?1.5:1}"></line>`;}
-  for(let k=Math.ceil(lo/22.5);k*22.5<=lo+SPAN;k++){const deg=k*22.5,x=deg-lo;if(x<6||x>SPAN-6)continue;const [tx,ty]=pt(x,R+33);g+=`<text x="${f(tx)}" y="${f(ty+4)}" text-anchor="middle" font-size="11" fill="#A7A49B" letter-spacing="1">${CN[((k%16)+16)%16]}</text>`;}
-  [[wlo+5.5,lo0],[whi-5.5,hi0]].forEach(([x,d])=>{const [tx,ty]=pt(x,R);const turn=90-ang(x)*180/Math.PI;g+=`<text transform="translate(${f(tx)} ${f(ty)}) rotate(${f(turn)})" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#0B0B0E">${Math.round(((d%360)+360)%360)}</text>`;});
+  [[wlo+7,lo0],[whi-7,hi0]].forEach(([x,d])=>{const [tx,ty]=pt(x,R);const turn=90-ang(x)*180/Math.PI;g+=`<text transform="translate(${f(tx)} ${f(ty)}) rotate(${f(turn)})" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#0B0B0E">${Math.round(((d%360)+360)%360)}</text>`;});
   if(dFc!=null){const x=rel(dFc);if(x>=0&&x<=SPAN){const [p1x,p1y]=pt(x,R+11),[p2x,p2y]=pt(x-2.6,R+24),[p3x,p3y]=pt(x+2.6,R+24);g+=`<polygon points="${f(p1x)},${f(p1y)} ${f(p2x)},${f(p2y)} ${f(p3x)},${f(p3y)}" fill="#2EC4B6"></polygon>`;}}
-  // the swell is a beam coming in from its direction: thickness = how big it is, colour = how well it's aimed
-  let words='NO SWELL',scol='#7A7A85',num='';
+  // one question: how much of the swell gets in? The arc is the doorway. Outside it, the beam is the whole swell;
+  // inside, it is what gets through, coloured like the Energy score (before wind and tide).
+  let words='NO SWELL',scol='#7A7A85',line='';
   if(dNow!=null&&fc){
-    const d=((dNow%360)+360)%360;num=`${Math.round(d)}° ${compass(d)}`;
-    const E=fc.H*fc.H*fc.T;const cr=dirCredit(d);const chop=fc.T<P.minPeriod;
-    const size=E>=P.eGreat?'BIG':E>=P.eGood?'MEDIUM':'SMALL';
-    const aim=cr>=.99?['GOOD ANGLE','#3DDC84']:cr>0?['SO-SO ANGLE','#E6B93D']:['WRONG ANGLE','#FF5C4D'];
-    if(chop){words='JUST WIND CHOP';}else{words=`${size} SWELL, ${aim[0]}`;scol=aim[1];}
-    const xc=Math.max(0,Math.min(SPAN,rel(d)));const [ex,ey]=pt(xc,R-13);
-    const w=Math.max(4,Math.min(44,44*Math.sqrt(E/(P.eGreat*2))));const t=ang(xc);const px=Math.sin(t),py=Math.cos(t);
-    const q=(x,y,h)=>`${f(x+px*h)},${f(y+py*h)}`;
-    g+=`<polygon points="${q(ex,ey,w/2)} ${q(ex,ey,-w/2)} ${q(cx,cy,-Math.max(2,w/7))} ${q(cx,cy,Math.max(2,w/7))}" fill="${scol}" stroke="${scol}" stroke-width="2" stroke-linejoin="round"></polygon>`;
+    const d=((dNow%360)+360)%360;const E=fc.H*fc.H*fc.T;
+    [words,scol]=energy>=7?['PLENTY GETS IN','#3DDC84']:energy>=4?['SOME GETS IN','#E6B93D']:['LITTLE GETS IN','#FF5C4D'];
+    line=`${fmtH(fc.H,0)} from ${Math.round(d)}° ${compass(d)}`;
+    const xc=Math.max(0,Math.min(SPAN,rel(d)));const t=ang(xc),px=Math.sin(t),py=Math.cos(t);
+    const wOut=Math.max(5,Math.min(46,46*Math.sqrt(E/(P.eGreat*2)))),wIn=Math.max(3,Math.min(wOut,46*Math.pow(Math.max(0,energy)/10,1.5)));
+    const at=(r,h)=>{const [x,y]=pt(xc,r);return `${f(x+px*h)},${f(y+py*h)}`;};
+    const beam=(r1,r2,h1,h2,fill,op)=>`<polygon points="${at(r1,h1)} ${at(r1,-h1)} ${at(r2,-h2)} ${at(r2,h2)}" fill="${fill}" opacity="${op}"></polygon>`;
+    g+=beam(R+58,R+12,wOut/2,wOut/2,'#F2EFE6',.8)+beam(R-12,8,wIn/2,wIn/2,scol,1);
   }
-  g+=`<circle cx="${cx}" cy="${cy}" r="8" fill="#F2EFE6"></circle>`;
-  g+=`<text x="${cx}" y="${cy+36}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="19" font-weight="700" fill="${scol}">${words}</text>`;
-  g+=`<text x="${cx}" y="${cy+58}" text-anchor="middle" font-size="13" fill="#A7A49B">${[num,when].filter(Boolean).join(' · ')}</text>`;
-  el.innerHTML=`<svg viewBox="0 0 320 232" role="img" aria-label="${words.toLowerCase()}, ${num}, ${when}, at ${place}">${g}</svg>`;
+  g+=`<circle cx="${cx}" cy="${cy}" r="9" fill="#F2EFE6"></circle>`;
+  g+=`<text x="${cx}" y="${cy+38}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="21" font-weight="700" fill="${scol}">${words}</text>`;
+  g+=`<text x="${cx}" y="${cy+60}" text-anchor="middle" font-size="13" fill="#A7A49B">${[line,when].filter(Boolean).join(' · ')}</text>`;
+  el.innerHTML=`<svg viewBox="0 0 320 232" role="img" aria-label="${words.toLowerCase()}: ${line}, ${when}, at ${place}">${g}</svg>`;
   const kv=$('dial-kv');if(kv)kv.innerHTML=[['Forecast at '+place,fc?`${fmtH(fc.H)} @ ${fc.T.toFixed(0)} s from ${Math.round(((dNow%360)+360)%360)}°; ${Math.round(100*dirCredit(dNow))}% of it counts at this angle`:'no swell'],
     S.group==='Strait'&&near?['Near '+S.name+', after the Strait bends it',`${fmtH(near.H,1)} from ${Math.round(near.D)}°`]:null,
     ['Best angles for '+S.name,`${Math.round(((lo0%360)+360)%360)} to ${Math.round(((hi0%360)+360)%360)}°`],
