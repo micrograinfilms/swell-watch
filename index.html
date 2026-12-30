@@ -1164,7 +1164,8 @@ function renderReality(){
 
 // ---- log UI ----
 function nearestHour(tISO,list=hours){if(!list||!list.length)return null;const ts=new Date(tISO).getTime();let best=null,bd=Infinity;list.forEach(h=>{const d=Math.abs(new Date(h.t).getTime()-ts);if(d<bd){bd=d;best=h;}});return bd<=3600000*1.5?best:null;}
-function snapOf(h){const a=h.A.parts[0]||{},b=h.B&&h.B.parts[0]||{};return {score:h.score,sA:h.sA,sB:h.sB,sC:h.sC,sD:h.sD,Ha:a.H||0,Ta:a.T||0,Da:a.D==null?null:Math.round(a.D),Hb:b.H||0,Tb:b.T||0,Db:b.D==null?null:Math.round(b.D),spd:h.spd,wdir:h.wdir,wkind:h.wkind,tide:h.tf.label};}
+function snapOf(h){const a=domPart(h.A.parts)||{},b=h.B&&domPart(h.B.parts)||{}; // the biggest swell, whatever its angle
+  return {score:h.score,sA:h.sA,sB:h.sB,sC:h.sC,sD:h.sD,Ha:a.H||0,Ta:a.T||0,Da:a.D==null?null:Math.round(a.D),Hb:b.H||0,Tb:b.T||0,Db:b.D==null?null:Math.round(b.D),spd:h.spd,wdir:h.wdir,wkind:h.wkind,tide:h.tf.label};}
 function initLog(){
   LOG=loadLocalLog();
   const sel=$('lg-spot');Object.keys(SPOTS).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=SPOTS[k].group+': '+SPOTS[k].name;sel.appendChild(o);});
