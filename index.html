@@ -54,10 +54,15 @@ h1,h2{margin:0;font-weight:400}
 .key i{width:14px;height:14px;display:inline-block;flex:none}
 .key b{font-weight:400;color:#A7A49B;letter-spacing:.04em}
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
-.rosewrap>div{min-width:0;flex:1}
-.wgauge{display:flex;flex-direction:column;align-items:center;gap:6px}
+.swellmap svg{display:block;width:100%;height:auto}
+.mapw{font-size:22px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--bright);line-height:1.25;margin-top:12px}
+.mapw small{display:block;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:#A7A49B;margin-top:4px;line-height:1.5}
+.mk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0 8px}
+.mk svg{display:block;width:100%;height:auto}.mk b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--bright);margin-top:6px}
+.water svg{display:block;width:100%;height:auto}
+.wgauge{display:flex;flex-direction:column;align-items:center;gap:6px}.wgauge[hidden]{display:none}
 .wgauge svg{width:100%;max-width:400px;height:auto}
-.switching #days,.switching #strip,.switching #dials,.switching #htab,.switching #reality,.switching #tides{opacity:.15;pointer-events:none}
+.switching #days,.switching #strip,.switching #dials,.switching #htab,.switching #reality,.switching #swellmap,.switching #wgauge,.switching #tides{opacity:.15;pointer-events:none}
 .wgauge .leg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:11px;color:#A7A49B}
 .c5{grid-column:span 5}.c8{grid-column:span 8}
 .col{display:flex;flex-direction:column;gap:18px;min-width:0}.c7{grid-column:span 7}.c4{grid-column:span 4}.c3{grid-column:span 3}.c12{grid-column:span 12}
@@ -219,10 +224,10 @@ button.x{font:inherit;background:none;border:0;color:var(--red);cursor:pointer;p
 @media (max-width:480px){
   .wrap{gap:12px;padding-block:14px 32px}
   .pnl{padding:14px}
+  .mapw{font-size:18px}
+  .mk{grid-template-columns:minmax(0,1fr)}
   .big{font-size:30px}.verb{font-size:20px}.when{font-size:15px}
   #gauge{width:110px;height:110px;flex:none}
-  #rose{width:110px;height:110px}
-  .rosewrap{flex-wrap:wrap}
   .strip{height:110px}
   .hours{font-size:10px}
   .drawer{--lc:44px}
@@ -315,28 +320,17 @@ button.x{font:inherit;background:none;border:0;color:var(--red);cursor:pointer;p
   </section>
 
   <section class="pnl" id="reality"><i class="c1"></i><i class="c2"></i>
-    <div class="rosewrap" style="display:flex;gap:14px;align-items:center">
-      <svg width="150" height="150" viewBox="0 0 118 118" id="rose" aria-label="Buoy swell direction">
-        <circle cx="59" cy="59" r="52" fill="none" stroke="#2A2A30"></circle>
-        <circle cx="59" cy="59" r="34" fill="none" stroke="#1E1E24" stroke-dasharray="2 3"></circle>
-        <path id="rose-win" d="" fill="none" stroke="#3DDC84" stroke-width="3" opacity=".5"></path>
-        <g font-size="8" fill="#7A7A85" text-anchor="middle"><text x="59" y="14">N</text><text x="108" y="62">E</text><text x="59" y="112">S</text><text x="10" y="62">W</text></g>
-        <g id="rose-arrow" transform="rotate(0 59 59)"><line x1="59" y1="12" x2="59" y2="50" stroke="#2EC4B6" stroke-width="3"></line><path d="M51 42 L59 50 L67 42" fill="none" stroke="#2EC4B6" stroke-width="3"></path></g>
-        <circle cx="59" cy="59" r="5" fill="#FFA02E"></circle>
-      </svg>
-      <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
-        <div class="lbl" id="b-lbl">Measured now</div>
-        <div class="when" id="b-main">…</div>
-        <div class="note" id="b-kind"></div>
-        <div style="font-size:13px;font-weight:700" id="b-agree"></div>
-        <div class="note" id="b-out"></div>
-      </div>
+    <div class="lbl" id="b-lbl">Right now</div>
+    <div class="water" id="water"></div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div class="when" id="b-main">…</div>
+      <div class="note" id="b-kind"></div>
+      <div style="font-size:13px" id="b-agree"></div>
     </div>
     <div class="dash" id="trendwrap">
-      <div class="row"><span class="lbl" id="tr-lbl">Last 24 hours</span><span class="lbl" id="tr-word"></span></div>
-      <svg id="trend" viewBox="0 0 400 118" width="100%" style="display:block;margin-top:8px" role="img" aria-label="Buoy swell height over the last 24 hours"></svg>
+      <span class="lbl">Last 24 hours</span>
+      <svg id="trend" viewBox="0 0 400 128" width="100%" style="display:block;margin-top:8px" role="img" aria-label="The last 24 hours at the buoy"></svg>
     </div>
-    <div class="wgauge dash" id="wgauge"></div>
     <details><summary>The numbers behind that</summary><div class="kv" id="buoy-kv" style="margin-top:8px"></div><p class="small" id="buoy-head" style="margin:8px 0 0"></p></details>
   </section>
   </div>
@@ -346,7 +340,14 @@ button.x{font:inherit;background:none;border:0;color:var(--red);cursor:pointer;p
     <div class="days" id="days"></div>
     <div class="stem" id="stem" aria-hidden="true"></div>
     <div class="drawer" id="detail">
-    <div class="row" style="align-items:center"><span style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0"><span class="dtitle" id="d-title">Hour by hour</span><span class="conf sm" id="d-conf"></span></span><span class="lbl" id="d-sun">6 to 18 h</span></div>
+    <div class="row" style="align-items:center"><span style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0"><span class="dtitle" id="d-title">…</span><span class="conf sm" id="d-conf"></span></span><span class="lbl" id="d-sun">6 to 18 h</span></div>
+    <div class="swellmap" id="swellmap"></div>
+    <details id="mapkey" hidden><summary>How to read it</summary>
+      <div class="mk" id="mk"></div>
+      <p class="small" style="margin:0;line-height:1.6">White arrows are swell heading for the entrance. The ones that turn teal make it into the Strait; the rest run into the shore. Faint arrows miss the entrance altogether. The angle is the forecast; how many arrows make the turn is Swell Watch's own estimate from that angle. Coastline © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+    </details>
+    <div class="wgauge" id="wgauge" hidden></div>
+    <span class="lbl dash">Hour by hour</span>
     <div class="strip" id="strip"></div>
     <div class="hours" id="hours"></div>
     <div class="hrows"><div class="hrow" id="r-energy"></div><div class="hrow" id="r-wind"></div><div class="hrow" id="r-tide"></div></div>
@@ -444,10 +445,10 @@ const PTS={
   westportOff:{lat:46.90,lon:-124.20,name:'a few miles off Westport'}
 };
 const BUOYS={
-  '46087':{ds:'gov-ndbc-46087',kind:'ndbc',name:'Buoy 46087, Strait entrance'},
-  '46088':{ds:'gov-ndbc-46088',kind:'ndbc',name:'Buoy 46088, past Port Angeles'},
-  '46267':{ds:'248',kind:'cdip',name:'Buoy 46267, just off Port Angeles'},
-  '46211':{ds:'036',kind:'cdip',name:'Buoy 46211, Grays Harbor'}
+  '46087':{ds:'gov-ndbc-46087',kind:'ndbc',name:'Buoy 46087, Strait entrance',short:'Strait entrance buoy'},
+  '46088':{ds:'gov-ndbc-46088',kind:'ndbc',name:'Buoy 46088, past Port Angeles',short:'New Dungeness buoy'},
+  '46267':{ds:'248',kind:'cdip',name:'Buoy 46267, just off Port Angeles',short:'Port Angeles buoy'},
+  '46211':{ds:'036',kind:'cdip',name:'Buoy 46211, Grays Harbor',short:'Grays Harbor buoy'}
 };
 const STRAIT_ENERGY={eMin:12,eGood:40,eGreat:90,lMin:0.8,lGood:3,lGreat:8,faceK:1.4};
 const COAST_ENERGY={eMin:12,eGood:40,eGreat:90,lMin:10,lGood:35,lGreat:80,faceK:1.3};
@@ -978,7 +979,7 @@ function renderDials(){
 }
 function renderDetail(){
   const all=hours.filter(h=>h.day===selDay);const dh=all.filter(h=>showNight||h.daylight);
-  $('d-title').textContent=`${fmtDay(selDay)} · hour by hour`;
+  $('d-title').textContent=fmtDay(selDay);
   {const bd=bestOfDay(selDay);const cf=confidenceFor(bd);const dc=$('d-conf');dc.className='conf sm '+cf.cls;dc.textContent='Confidence '+cf.label;dc.title=`For ${fmtHr(bd.t)}, this day's best hour: `+cf.reasons.join('; ');}
   const dl=all.filter(h=>h.daylight);const sn=SUN[selDay];$('d-sun').textContent=sn?`sunrise ${sn.rise.slice(11,16)} · sunset ${sn.set.slice(11,16)}`:'';
   const strip=$('strip'),hrs=$('hours');strip.innerHTML='';hrs.innerHTML='';const SH=strip.clientHeight||150;lastStripH=SH;
@@ -1063,9 +1064,91 @@ function renderVerdict(){
     row('#FFA02E','NWS forecast',best.sC,topC?`"${compass(topC.D)} ${(topC.H/0.3048).toFixed(0)} ft at ${topC.T} s"`:best.sC==null?'not issued this far ahead':'no swell listed')+
     row('#F2EFE6','Buoy, arriving',best.sD,topD?`${fmtH(topD.H)} @ ${topD.T.toFixed(0)} s ${compass(topD.D)}`:'only covers the next few hours');
 }
+// ---- the Strait from above: how much of the swell makes the turn ----
+// Coastline (c) OpenStreetMap contributors (ODbL), simplified; each shape is steps of 0.001 degrees from 126 W, 47 N
+const COAST='2251 1950 11-12 22-10 0-6 10-6 0 14 13-26 10 1 11-7-2-3-4 1 5-5 7 0-6-1 5 1-1-5 6-1-5-3 7 0-4-4 13 3 1 4 5-2 9-21 16-1 6-7 22-6 8-24-4-3-13 1-9-7 11-27 2 13 8 8 26-10-2-11 7-7-8-1-15-12 11-25-10 10-8 2-10 14-2-8 3-3-4-2-24 10-6-5-13-1 11 0-5-2 1-5-9-4 59-15 32-18 0-11 20-11 1-34-6-6-14 5-6-3 5 0 4-10 22-14 10-17-4-17 8-30-6-7-8 1-19-4-10-8 2-13 14-18-12-19 2-14 4-1 0 14 13 18-2 30 31 6 18 25 14-5-3-7 2-6 11-1-11 5 1 4 5-1-2 3 9 1-8 9 5 10-16 8 6 1-6 8 17 22-3 2-11-5-2 3 6 12 28 14-9 10-16-1-18 13 15 3 1 6-12 3 2 4 44 6 31-12 5 2 2-4-5-2 10-7-15-2-3 8-11-6 10 2-7-6 7 1 6-7 5 3 7-2-7-2 4-5 8 2-5-9 3-7-16-18 21-28-6-7 22-4-5 2 8 6 3-37 5-2-3-43 37-20 21 1 7-7-3-12 38-22-1-4-15-1-7 9-12-5 8-3 1-13-9-1-8-10 2-3 6 2-2-3 8-11-10-3-10 4-7-7-5 5-6-3-8 2-9-7-6 4-10-1-18 9-8 0 3 9 12 0 7-3 1 13-9 0-3 9-8-2-17 8-18 3 3 7 2-3 7 4-6 3-8 1-2-6-4 2 1-7 8 8-4-6 3-4 23-5 13-8 6-1 8-9-6-2-14 4-5-2 4-4-4 0 1-5-12-2-2 4-9 1 1 4-18 2-2 5 9-2 10 3-17 7 6 2-5 3 2 4-6-1-3 5-5-1-8 5 9-28-13 3-10-3-16 3 0-32 13 20 0-4 17 13-33-34 11-10-26 2-3-5-8 7-7-2 11-1-19-17-7-11-7-3-1-5 5-11 9 3 3-2-14-4-32 14 3-3-8 1 19-6 20-18 0-5-21-11-3 5-14 1-9-5-4 6-10-1-2 5 11 8 3 15-20-9-18 3-8-9 6-2-7-2-2-7-16-3 0 3-17 5 1 3-16 11-28 3 3 4-8 4 4 6 12 6-2 4-11 0-1 3 16 9 19 1 4-9 15-4 6 5 5-2-10-4 10-4 2 7 15-2-2 9 13-2-13 4 3 4-4 4 5 8-15-4-7 9-7-6 7 2 1-4-28 1-9-11-7 7-8-1-26-19 6-7 10 3 5-2-24-4-19 5-8 12-60-14-14 13-30 11-3-2-28 3-24-5-20 8-8 11-27-4-10 3-7 12-44 14-33 2-26 12-11-3-9 7-91 18-44 14-41 14-7 17-66 7-29 7-6 5-6-3-13 6-27 1-13 7 5 8 28 14 28 5-13 16 9 0-7 6-36-16-24-5-29-17-54 14-92 16-44 17-27 3-9 5-11 13-8 3-9-3-10 6-4 10-10 3-7 8-12 2-21 22 5 1-19-4-20 8-1 4-8-2-12 7-12-1-29 6-40 19-54 7-20 8-53 9-11-5-10 2-17 11-1 7-12 9-3 9 7 3-7 4 0 9 17 15 0 5-11 5-16-11-4-10-9-2 1-5-18 17-14-3-1 2-11-6-5 6-6-5-6 9 12 0-8 2 4 6 16-1 0 4 10 0 1 3 29 3-4 5 0-5-30 2 7 5 15 3 3 7 6 1 14 14 0-14-22-11 17 2 11 6 0 14 6-7 16 0-6 2 10 2 3 5-8 1-9-9 1 3-5-1-7 8 5 8 15 4 1-3 5 8 10 4-8-2-1 5 10 3 8 11 16 3-2 3 6 1 19-1-3-7 5 0 0 7 15 0 10 9-7-1 14 2-1 5 11 2 3-2-8-5 9 0 0 5-9 8 7 6-2 6-9-1 0 5-5-2-5 6 4 2-12 4 15 5 0 6 15 3-3-1 8-6 16-4-5 14-238 0-17-6-8 6-194 0-3-7-14-2-8-14-7-1-4-5-10 0-14 6 4-6-10 1-1 5-9 1 6 3-14 4-15 15-32 0 2-2 3 2 7-3 0 3 7 0 4-3-3-2 6 2 20-14 1-5-10 5 2-5 10-2-3-4-5 2-8-3 1 14-10-4-2 6-16 1-8 9-8 0-1 3|3400 1950 0-1230-1820 0-4 17-30 29-26 2 9 4-20 48-12 4-11-2-8 10-19 2 2 7-19 13-1 10-7 4-6-1-10 9-14 3-7-8-10 2 5 1-1 6-24 12 4 6-9 8 17 10-8 7-10-6-5 18-9 10-8 2-6 10 2 7-12 3 5 2 2 14-9 9-4 50-14 29 2 16 7 11-8 19-16 9 5 6-26 32 1 6 17 12 10 2 9 14 6 21-16 20 22 16 5 19-8 16 6 2-1 6 5-3 10 4 5 15-6 5 10 7 7-5 0 6-8 0-5 10-11 7-13-5-7 4-1 7-12 4-6 12-13 5-5 10 14 9 12-4 29 6 9-4 9 3 22-3-2-4 9-8 31 5-1 4 5-7-4 3-12-3-19-1 5-8 13-3 21 8 18-8 8 2 6-9 21-10 25-4 23-13 42-15 10-10 30-10 11-10 35-4 1 5 21-12 40-8 2-8 17-2 6-4 15 2 10 8 13-2 97-35 11-7 17 1 10-4-8-16 47-14 2-4 10-5 36-7 15 1 19-7 36 1 8-5 21-2 35 2 21-7 33 6 14-5 34 0 23 6 17-1 9 5 3-5 8-2 15 5 0 4 60-12 6-4-3-5 16-8 41-2 30 15 18-5 14-11 15-3 33 1 35 9 35-1 3-2-38 3-25-8 13-10-1 2 13-1-4-1 30-8 5 5 12-7 47 4 11-5 20 0 29 8 20-5 31 2 23 10 63 45 50 12-31-10-10-18 1 17 1-7 7 8-16-2-37-27 34 4 2 5 14-7 8 6 14-3 26-22 23-9 25-35-3-2 2 3-6 1-6-4 4-3 4 3 1-14 7-6-8-6 27-21-1-4 12-10 12 5-15 27 6 8-2 7-16 14-18-3 65 16 30 2 31-3-12-30 11-8 43-10 11-26 6-4-10-13-16-5-6-8 37 5 12 6 12 42-4 5 4 0 0 5-7-4-15 4-8 12-18 9-17 1 13 14-6 15 47 31 8-2 47 9 0-6 19 0-10 6 20 1-8-13 13-14-23-9-11 7 0-8 10 0-21-10-7-11 13-7 13-18 9-3-6-9 20-14 1-9 14 7 12-9-6-6 9-12 4-18 17-15 18-1 4-4 0-5-7-1-2-5-3 2-4-3 8-5 2 11 9-3-9-15 3-22-5 2-16-6 5-1-3-3 8 1 0 3 6-3 12 2 16 14 7-10-3-15 7-11 11-5 18 0 9-3-13-9-2 11-11 0 3-5 5 5-8-23-15-2-43 4 9-24 4 7-3-12-6-8-15-6-14-11-25-4-5-8 5-9-6-5 4-12-12-18 2-7-16-12-11-19-29 0-1 6 7 8-4 12 10 11 14 47-10 8 2 10-11 12 1 17-9 9 0-10 8 1-16-11-5-20 6-10 4 0-6-19-20-11-12 3 8 24-5 17-6 4-7-4 5-6-5 0-8-8 6-9-3-11 6-22 12-7-1-23-4-2-6 9-13 0 1-15-5 6-4-4-2-12 136 0 9 16 7 1 11 12 7 19 25 11 8 22 17 11 10 2 15 16 17 7 15 20 8 0 0 64-17 5 4 4-8 2 4 7 11 2 6-13 0-208-28 0-15 8-10 18-9-18 4-8 58 0 0 1055-10-18-23-17-18-24-12 15-10 3 26 45-8-4 9 8-16 6-4-2-15-2 5-5 18-8-18 7-5 6 5 3 13 0 4 13-7-8-13 10-14-2-2 6-12 0 7-18-10-2 8 2-6 9 3-8-6 0 2 29-9 30-29 12-46 31 44 21 4 8-3 12-22 10-17-11-1 4 0-4-34 10 2 8|2984 1545-4-7 16-6 4-6 6 3-2 6 10 1 15-14-12-7-15 1-6 5-10-3 0 4 5-1-8 0-4-11 5-5-6-3 4-5-5-3 16-10-2-11 10-7 34-6-6 8 11-3-3-15-60 7-9 5-5-4-14 11-15 5-1 8 6 2-3 6-13-3 1-6-9 4-9-3-9 8-16 2-23 14-21 24 2 18-12 8-4 10 5 6 10-4 7 0 2 10-10-8-1 3-10 5 6 5-2 5 8 2 0-6 9-1 5-5-9 15 11 0 9 9-7 6-6-9-10 1-12-9 1 6 8 2-4 6 16 5-6 5 6 5-2 3 12 1-8-3 8-2 33 3 6-2 5-7-9-13 31-8 35-27 26-4 8-10-2-5-8-1|3141 1540 7-4-9-5-6-20-7-6 23-24-5-14-7-6 7-4 12 3-11-12 9-3 26 16-14 8 14 9 7-6-6-15 6-4 7 0 6-6-9-4-6-12 10 1 2-5-11-6-13 4 3 3-5 3-3-4-11 5 2-7-19 6-4-4 12-3-5-1 3-3-30-1-11 3 16 5 2 5-13 4 13 3 1-6 6-1 7 9-20 6-10-1 0 4-5-4-4 3-9-2-6 5 6 4-5-1-9 6-14-4-7 8 4 6-3 13 13 33 6 4 9 1-7-1 6-5-14-8-4-8 5 2 0 5 7-4 11 8-9 29 2 11 14-1 15 7 0 10 5 6 2-19 11-2 1 12 6-3 1-6-8-4-3-8 6-2 9 2 2-3|3074 1711 17 3 0-3 1 3 32-2 10-7 33-7 33-18 57-18-12-6 1-6-11-7-10-3-5 2-7-4 3-3-15-3 1-7-12-7 10-17-14 6-6-6-10-1 0 22-13-3-24 28-7-3-10 15 1 27-9 10-9-2 1-5-10 5-10-3-3-7 6-1 7-12-4-5 3-11 28-17 6-16 14-9-1-10-9-8-9-3-4 3 1-6-4-1-17 10 0-5-22-2-9 3 2 5-14-1-7 19 5 9-7 6-10-3-15 14-5 0-6-10 9-4-4-8 10-2 1-20-13 3-13 29-6-17-13-5-4 2-3 19 11 8 9 17 21 12 5 8 24 10-1 6 13 3 7 9-10 9 25-1|2503 1853 2-7 22-6 3-6 45-23 5-8 28-6 3-7 11-4 2-9 10-3-6-7-7 3-8-16-12 5-8-3-3 4-19-5-16 14-16 3 35-39-16-7-14-1-18-9-15-2-18 6-18 15-26 13 3 3-15 9 0 7 16 6 3 6-10 9 10 4 25-4 1 2-53 31-1 27 21 17 25-4-15 4 14 0-3 9-22-6-20 10-9 9 8 0-18 10-1 16 6 5-13 15 2 9 5-1-5 5 19-7 31-20 17-5 27-21 7-3-8 6 12-4-2-4 70-38 5-7-24 14-32 10-8 1 12-3 3-5 14-3 29-17-20 11-4-1 7-6-47 16 4-5-16 4 4-6|3239 1242 9 19 20 19 9 25 14 9 36 42 7 17 1 22 14-4 2 9-16 1 29 4 4-4-4-6 8 2 19 14 7-1 2-4 0-109-8 0-16-5-3-3 7-5-4-14-6-2-10 5-5 8 13 0-1 7-10 2-20-13 11-12-5-19-20-7-57-5 0-6 14-14 28 8 32 1 12 5 4-6 10-2 5 2 23-15 0-6 5-9 1 3-4 3 4-2 0-171-8 6 8 6 0 22-14 13 0 6 4-6 1 8-5-1 14 30-3 28-9 17-9 7-25 2 4 3-9 5-33-4-9 15-17 11-24 7-10 9-20 7-6 9 9 17|2690 1872-5 0 4-4-6-7-30 6-7-8-30 7-8 6 5 3-12 12 8-2 2 7-11 6-7 0 4-4-6 1 2 6-8 5-85 32-1 4-20 3-8 5 40 0 3-2 20-2 60-27 44-13 17-1 11-12-8-1 10-4 7-8 0 7 12-6 1-3-7-1 9-5|3400 1422-9 2-6-10-13 1-9-5-13-2-1 4-6-4-1 4 6 0 1 4-3 2-11-2 1 3-11 7-4 13 2 5 10-2 6 10 6 2-1 17-22 24-5 0-1-3 7-2-25 2 1 7 9 1 7 9 14-5 58 18 13-1 0-8-9 2 9-22|3066 1573 5 3-2 8 9 3 19-7-16-16-6 2 3-4-16 2 0-6-7 4-7-2 11-8-8-5-12 5-6-2-1 6-10-4-7 4-2 6 8-4 8 1-27 23-19-1 5 1-2 5 8-3 18 8 19-1 2 4 1-5 24-4-3-6 11-7|3297 1071-15 20-11 1 35 11 7-2-6-13 8-15 2-29 14-12-1-15-17-8-38 17-18 23 4 19-9 4 22 15 1-10 9-6-4-9 7-16-3-6 11-7 4-11 11 9-11 10-2 11 8 3 3-7 2 5-5 6-5-1-3 13|2690 1794 8 3-19 5-6 6 9 0-9 11 5 3 15 0 7-6 11 1 12-9-1-8 6 2 16-9 6-13 10-10-22 3-11 7-2-7 18-9-11-3 4-5 24-10 9-10-41 13-38 19 6 10-14 10 8 6|2669 1856 18-6 3 3 9-2 4 7-7 5 1 5 13 7 5-2 9-8 30-9-17 5-10-2 29-12-7-2 5-14-10-2 12-5 12 0 4-10-14 6-17 0-69 13 9 2-15 7 13 1-25 14 15-1|2670 1641 15-10 6-14 8-3 7 3 25-15-1-12-15 3-6-5-4 1-1 5-13 8-4 10-11 10-11 3-7 12 5 1-3-2 5 0 0-3-3-3-3 5 2-5 11-6-2 17|916 1938-5 2 20 10 21 0 2-9-10-5-1-15-10-11-14-2-4-11-21-2-6 4-1-5-5 11 10 1 1 10-5-1 4 4 7 0-7 5 14 8-5 1 15 5|2811 1814 90-25 54-5-14-5-52 1 5-5 16-3-4-8-32 3-9-4-28 2-39 9 0 9-12 9 1 4 11-1 1-8 6 6-6 5 29-3-30 10-3 7 13-5 3 7|3312 1580 20-12-28-14 0-2 7 2 7-2-1-6-38-6-3 11 5 11-18 7-4 16 11 3 0 8 6 1-1 5 6 5 8 2 17-13 3-6-8 0 11-10|3284 1749 27-14-2-5 8-7 0-8 12-7 7-11 19-5 18-12 3-8 6-1 10-31-14 10-13 2-38 29-19 30-9 6-18 0-3 14 6 18|3083 1768 17 2 13-3-1-3-20 4-4-6 28-14-10 3 2-3-10 6-6-2 11-6-15 5 4 2-12 7 6 0-1 6-4-3 2 5|2791 1684 3-5 22-5 12 6 9-6-6-2 2-8-9 7-28 5 9-6 15-4-4-8-19 5-28 15-6 11 29 0 5-3-6-2|3213 1509-13-14-17-8-1-6-7 0 9 8 0 9-14 11-10 2 3 5 5-3 3 9 41 2-9-8 7-6 6 3-3-4|2994 1706 1-2-7-2 7-5-2-5-12-9-19-7-6 1 8 9-2 5-10 5-23 3 20 6 10 12 13 0 17 6 5-17|2830 1601-11-6 5-9-4-3-6 5 0 8-9-4 0-6-7 2 6 19 17 15 4-8-12-16 6-1 4 7 7-3|2637 1818-16 2 14-11-34 19 20-5-25 11 10-2-13 9-1 3 13-4-10 10 52-20-1-9-12 5 7-9-4 1|2371 1950-3-16-8 4 2 4-14 3-6 5|2772 1747-2 6-13 1-12 6-3 7 52-10 33-12-14 1-2-3 8-3-3-4-22-4-8 7-14 4 0 4|2649 1593-2 5 7 6-8 5 0-7-24 15 20 0 10-10 12-3 1-8-14-7-7 9 5-5|3185 1585 5 3 18-7 22-21-3-8-36-21-13 15 6 7-11 2-4 17 6 11 10 2|2792 1824 19-10-11-1-9 4 5 1-5 4-5-2-9 2-11 7 1 4 25-9|3400 1536-34-10-15 3-5 9 1 11 8 10-7 13 2 16 8 0 13-16 29-15|2695 1701-28 17 8 10-6 3 20 0 9-12 11-4-10-13 3-3-7 2|2638 1730 1-5-10-8-10 2-6 6 13 9 4-1-1 3 9-6|694 1875-4 6 13-3 7-10-20-4-7 3-1 8 12 0|850 1875-13 2 13 8 8-2 8 14 19-4-7-8-18-3-10-7|757 1931 4-2-14-4 5 3-6 4-17-2 10 8 18-7|2939 1798 0-4 9-1-18-3-32 8 29-4-3 4 15 0|2581 1896 19-14 0-6-28 17 5 2 7-3-3 4|3384 1716 10-14-11-8-13 3-19 15 29-6 4 10|803 1849 14-2-7-17-14 13 2 4-6 0 11 2|3085 1129 6-3-9 1-28-8 17 14 14-4|3334 1608-32 9 0 6 24 7 17-19-9-3|2894 1634-14-1-44 15 37-5 21-9|2459 1935-23 15 16-7 13-12-6 4|2842 1672 23-13-28 9 5 4|3028 1789 32-3-12-5-20 8'.split('|').map(s=>{let x=0,y=0;const n=s.match(/-?\d+/g).map(Number),r=[];for(let i=0;i<n.length;i+=2){x+=n[i];y+=n[i+1];r.push([x/1000-126,y/1000+47]);}return r;});
+const KX=Math.cos(48.35*Math.PI/180); // a degree of longitude against a degree of latitude, here
+const MOUTH_S=[-124.735,48.40],MOUTH_N=[-124.70,48.585]; // Cape Flattery to Vancouver Island
+// middle of the channel and its half width, west to east
+const CHANNEL=[[-124.585,48.480,.074],[-124.44,48.438,.080],[-124.30,48.385,.088],[-124.10,48.322,.082],[-123.92,48.272,.072],[-123.76,48.243,.064],[-123.60,48.232,.058],[-123.42,48.245,.062],[-123.24,48.262,.060],[-123.06,48.262,.054],[-122.90,48.250,.042]];
+const MAPS={ // lon0, lon1, lat1: what the picture covers; at: the beach; lane: how the nearest arrow leaves the channel for it; end: how many channel points the others follow
+  crescent:{lon0:-125.36,lon1:-123.28,lat1:48.735,at:[-123.735,48.158],via:5,last:[-123.752,48.183],end:8,label:[-123.735,48.093]},
+  twin:{lon0:-125.36,lon1:-123.28,lat1:48.735,at:[-123.95,48.168],via:4,last:[-123.968,48.196],end:8,label:[-123.95,48.103]},
+  ebey:{lon0:-125.36,lon1:-122.62,lat1:48.86,at:[-122.768,48.224],via:10,last:[-122.80,48.222],end:11,label:[-122.80,48.085]}
+};
+const ARROWS=12;
+// never all of them: some always runs into one shore or the other
+const arrowsIn=share=>share<=0?0:Math.max(1,Math.min(ARROWS-1,Math.round(share*ARROWS)));
+const shareWords=n=>n>=10?'Nearly all gets in':n>=8?'About two thirds gets in':n>=6?'About half gets in':n>=4?'About a third gets in':n>=2?'Only a little gets in':'Almost none gets in';
+function straitMap(key,D,share,o){ // o: id, W (drawing units), line, head, font, dot
+  const M=MAPS[key],W=o.W,H=Math.round(W*.52),S=W/((M.lon1-M.lon0)*KX),f=n=>(+n).toFixed(1);
+  const P=(x,y)=>[(x-M.lon0)*KX*S,(M.lat1-y)*S];const nIn=arrowsIn(share);const id=o.id;
+  const shape=COAST.map(r=>{const q=r.map(p=>P(p[0],p[1]));if(q.every(p=>p[0]<0)||q.every(p=>p[0]>W)||q.every(p=>p[1]<0)||q.every(p=>p[1]>H))return '';
+    let l=null,s='';q.forEach(p=>{if(l&&Math.hypot(p[0]-l[0],p[1]-l[1])<.7)return;s+=(s?'L':'M')+f(p[0])+' '+f(p[1]);l=p;});return s+'Z';}).join('');
+  // travel direction, in true space (x scaled by KX): along a ray, and across it to the left
+  const th=(D+180)*Math.PI/180,px=Math.sin(th),py=Math.cos(th),nx=-py,ny=px;
+  const A=(x,y)=>x*KX*px+y*py,C=(x,y)=>x*KX*nx+y*ny,XY=(a,c)=>[(px*a+nx*c)/KX,py*a+ny*c];
+  const big=COAST.filter(r=>r.length>24).map(r=>r.map(p=>[A(p[0],p[1]),C(p[0],p[1])]));
+  const hits=c=>{const h=[];big.forEach(r=>{for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[j],b=r[i];if((a[1]>c)!==(b[1]>c))h.push(a[0]+(b[0]-a[0])*(c-a[1])/(b[1]-a[1]));}});return h.sort((x,y)=>x-y);};
+  const corners=[[M.lon0,M.lat1],[M.lon1,M.lat1],[M.lon0,M.lat1-H/S],[M.lon1,M.lat1-H/S]];
+  const cS=C(...MOUTH_S),cN=C(...MOUTH_N),gap=Math.max(.0075,(cN-cS)/ARROWS);
+  const cs=corners.map(p=>C(...p)),as=corners.map(p=>A(...p)),aMin=Math.min(...as)-.1,aMax=Math.max(...as)+.1;
+  const line=(c,a0,a1)=>{const n=Math.max(2,Math.ceil((a1-a0)/.02)),r=[];for(let i=0;i<=n;i++)r.push(P(...XY(a0+(a1-a0)*i/n,c)));return r;};
+  const seen=p=>p[0]>-60&&p[0]<W+60&&p[1]>-60&&p[1]<H+60;
+  const ribbon=(p,fill,op)=>{ // a line that thickens toward a slim head
+    const w=o.line,head=o.head,L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));const tot=L[L.length-1];if(!(tot>head*1.6))return '';
+    const at=t=>{let i=1;while(i<L.length-1&&L[i]<t)i++;const u=(t-L[i-1])/(L[i]-L[i-1]||1),a=p[i-1],b=p[i];return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,b[0]-a[0],b[1]-a[1]];};
+    const end=tot-head*.72,n=Math.max(4,Math.min(44,Math.round(tot/7))),a=[],b=[];for(let j=0;j<=n;j++){const [x,y,dx,dy]=at(end*j/n),l=Math.hypot(dx,dy)||1,h=w/2*(.45+.55*j/n);a.push([x-dy/l*h,y+dx/l*h]);b.push([x+dy/l*h,y-dx/l*h]);}
+    const [tx,ty]=p[p.length-1],[bx,by]=at(tot-head),l=Math.hypot(tx-bx,ty-by)||1,hx=(tx-bx)/l,hy=(ty-by)/l,hw=Math.max(w*1.25,head*.40),m=[bx+hx*head*.26,by+hy*head*.26];
+    return `<g fill="${fill}" opacity="${op}"><path d="M${a.concat(b.reverse()).map(q=>f(q[0])+' '+f(q[1])).join('L')}Z"></path><path d="M${f(tx)} ${f(ty)}L${f(bx-hy*hw)} ${f(by+hx*hw)}L${f(m[0])} ${f(m[1])}L${f(bx+hy*hw)} ${f(by-hx*hw)}Z"></path></g>`;};
+  const curve=p=>{ // through every point, then eased
+    const c=[];for(let i=0;i<p.length-1;i++){const a=p[Math.max(0,i-1)],b=p[i],d=p[i+1],e=p[Math.min(p.length-1,i+2)];for(let t=0;t<1;t+=.1)c.push([0,1].map(q=>.5*(2*b[q]+(d[q]-a[q])*t+(2*a[q]-5*b[q]+4*d[q]-e[q])*t*t+(3*b[q]-a[q]-3*d[q]+e[q])*t*t*t)));}c.push(p[p.length-1]);
+    const s=W/200,L=[0];for(let i=1;i<c.length;i++)L.push(L[i-1]+Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]));const n=Math.max(2,Math.round(L[L.length-1]/s));let q=[],i=1;
+    for(let j=0;j<=n;j++){const t=L[L.length-1]*j/n;while(i<L.length-1&&L[i]<t)i++;const u=(t-L[i-1])/(L[i]-L[i-1]||1);q.push([c[i-1][0]+(c[i][0]-c[i-1][0])*u,c[i-1][1]+(c[i][1]-c[i-1][1])*u]);}
+    const win=Math.round(9*2.08/(M.lon1-M.lon0));for(let z=0;z<3;z++)q=q.map((_,j)=>{const h=Math.min(win,j,q.length-1-j);let x=0,y=0;for(let m=-h;m<=h;m++){x+=q[j+m][0];y+=q[j+m][1];}return [x/(2*h+1),y/(2*h+1)];});return q;};
+  let miss='',get='';const north=D>292&&D<472||D<112,first=north?ARROWS-nIn:0; // the side that misses: Vancouver Island for a swell from the west, Washington for one from the north-west
+  for(let i=Math.floor((Math.min(...cs)-cS)/gap)-1;i<=Math.ceil((Math.max(...cs)-cS)/gap);i++){
+    const mouth=i>=0&&i<ARROWS;if(!mouth&&((i%3)+3)%3!==1)continue; // fewer arrows where they never reach the entrance
+    const c=cS+(i+.5)*gap,h=hits(c);const aM=A(...MOUTH_S)+(A(...MOUTH_N)-A(...MOUTH_S))*Math.max(0,Math.min(1,(i+.5)/ARROWS)); // where this ray crosses the entrance
+    let a0=aMin,stop;
+    if(mouth){let k=0;while(k<h.length&&h[k]<aM-.004)k++;if(k%2)k--;stop=h[k];if(k>0)a0=Math.max(aMin,h[k-1]);} // a north-west swell can come round the island's shore
+    else{stop=h[0];if(stop==null||stop<aMin)continue;}
+    if(mouth&&i>=first&&i<first+nIn){
+      const pre=[];const a1=Math.min(A(-124.77,XY(aM,c)[1]),aM);for(let a=a1;a>a0;a-=.19)pre.unshift(XY(a,c));if(pre.length>1&&a0>aMin)pre[0]=XY(a0,c);else pre.unshift(XY(Math.min(a0,a1-.1),c));
+      const u=-.93+1.86*i/(ARROWS-1),lane=CHANNEL.map(([x,y,w])=>[x,y+u*w]);
+      const tail=i===first?lane.slice(0,M.via).map(([x,y],q)=>q===M.via-1?[x,y-.012]:[x,y]).concat([M.last]):lane.slice(0,M.end).map(([x,y],q)=>q===M.end-1?[x-(i%3)*.055,y]:[x,y]);
+      get+=ribbon(curve(pre.concat(tail).map(p=>P(...p))).filter(p=>p[0]>-60),`url(#in${id})`,1);
+    }else{
+      if(stop==null)stop=aMax;const e=XY(stop,c);if(!mouth&&i<0&&e[0]>-124.62&&e[1]>48.36)continue;
+      const p=line(c,a0,stop-.012).filter(seen);if(p.length>2)miss+=ribbon(p,mouth?'#C9DDDF':'#7FA9B3',mouth?.9:.28);
+    }
+  }
+  const T=(x,y,s,z,fill,more='')=>{const [X,Y]=P(x,y);return `<text x="${f(X)}" y="${f(Y)}" text-anchor="middle" font-size="${f(z)}" fill="${fill}" ${more}>${s}</text>`;};
+  const [bx,by]=P(...M.at),name=SPOTS[key].name.toUpperCase(),k=W/1600;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of the Strait: ${nIn} of ${ARROWS} arrows at the entrance turn in toward ${SPOTS[key].name}. ${shareWords(nIn)}."><defs><path id="sh${id}" d="${shape}"></path><linearGradient id="sea${id}" x1="0" y1="0" x2="1" y2=".35"><stop offset="0" stop-color="#0A2530"></stop><stop offset=".55" stop-color="#0D2F3B"></stop><stop offset="1" stop-color="#103642"></stop></linearGradient><linearGradient id="in${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${f(P(-124.55,48)[0])}" y2="0"><stop offset=".55" stop-color="#C9DDDF"></stop><stop offset="1" stop-color="#4FE3D0"></stop></linearGradient></defs>`+
+    `<rect width="${W}" height="${H}" fill="url(#sea${id})"></rect><g fill="none" stroke="#7FC4CC" stroke-linejoin="round">${[[40,.035],[24,.05],[11,.09]].map(([w,op])=>`<use href="#sh${id}" stroke-width="${f(w*k*1.3)}" opacity="${op}"></use>`).join('')}</g>${miss}<use href="#sh${id}" fill="#1B1C20" stroke="#8C8A82" stroke-width=".8" stroke-linejoin="round"></use>${get}`+
+    `<circle cx="${f(bx)}" cy="${f(by)}" r="${o.dot*2.2}" fill="#F2EFE6" opacity=".2"></circle><circle cx="${f(bx)}" cy="${f(by)}" r="${o.dot}" fill="#F2EFE6"></circle>`+
+    (o.font?`<text x="${f(Math.min(P(...M.label)[0],W-5-name.length*o.font*.34))}" y="${f(P(...M.label)[1])}" text-anchor="middle" font-size="${f(o.font*1.1)}" fill="#F2EFE6" font-weight="700" stroke="#1B1C20" stroke-width="3" paint-order="stroke">${name}</text>`+T(-124.0,48.60,'VANCOUVER ISLAND',o.font*.92,'#8E8C85',`letter-spacing="${f(o.font*.2)}"`)+(W<400?'':T(-124.3,48.10,'WASHINGTON',o.font*.92,'#8E8C85',`letter-spacing="${f(o.font*.2)}"`)):'')+`</svg>`;
+}
+let mapSize=0;
+const mapSpec=w=>w<430?{W:300,line:1.7,head:7.5,font:9,dot:3.6}:{W:640,line:2.9,head:11,font:11,dot:4.5};
+function renderMap(best){
+  const box=$('swellmap'),key=$('mapkey');const p=best&&best.A.parts.length?domPart(best.A.parts):null;mapSize=box.clientWidth;key.hidden=!p;
+  if(!p){box.innerHTML='<div class="mapw">No swell in the forecast</div>';return;}
+  const n=arrowsIn(p.cr),other=best.A.parts[0]; // parts are sorted by the energy that counts here
+  const more=other!==p&&other.e>p.e*1.5?`, plus ${fmtH(other.H,0)} from ${Math.round(other.D)}° that does get in`:'';
+  box.innerHTML=straitMap(spotKey,p.D,p.cr,{...mapSpec(mapSize),id:'day'})+`<div class="mapw">${shareWords(n)}<small>${fmtH(p.H,0)}${p.T<P.minPeriod?' of wind chop':''} from ${Math.round(p.D)}° at ${fmtHr(best.t)}${more}</small></div>`;
+}
+function renderMapKey(){ // drawn only when it is opened
+  const d=$('mapkey');if(!d.open||!MAPS[spotKey])return;const spec={W:300,line:1.9,head:8.5,font:0,dot:4.2};
+  $('mk').innerHTML=[['Nearly all',.92],['About half',.52],['Almost none',.08]].map(([t,c],i)=>`<div>${straitMap(spotKey,P.winLo-P.fade*(1-c),c,{...spec,id:'key'+i})}<b>${t}</b></div>`).join('');
+}
 function renderGaugeForDay(){
   if(!hours.length)return;
   const best=selDay?bestOfDay(selDay):bestOverall();
+  const strait=!!MAPS[spotKey];$('swellmap').hidden=!strait;$('wgauge').hidden=strait;
+  if(strait){renderMap(best);renderMapKey();return;}
+  $('mapkey').hidden=true; // the open coast has no channel to draw, so it keeps the dial
   const fc=best?domPart(best.A.parts):null;
   let dBuoy=null;if(realityCheck){const m=realityCheck.buoy.parts.slice().sort((x,y)=>(y.H*y.H*(y.T||0))-(x.H*x.H*(x.T||0)))[0];if(m)dBuoy=m.D;}
   const when=best?`${fmtDay(best.day)}, ${fmtHr(best.t)}`:'';
@@ -1113,79 +1196,54 @@ function renderWindowGauge(dNow,dFc,when,fc,near){
   el.innerHTML=`<svg viewBox="0 0 320 260" role="img" aria-label="Forecast swell direction for ${place}, ${when}, ${num}, ${status.toLowerCase()}; window ${lo0} to ${hi0} degrees">${g}</svg>`+
     `<div class="leg"><span><span style="color:${scol}">│</span> forecast for <b>${place}</b>${fc?`, ${fmtH(fc.H)} @ ${fc.T.toFixed(0)} s`:''}</span>${S.group==='Strait'&&near?`<span><span style="color:#2EC4B6">≈</span> after the Strait bends it, near ${S.name}: ${fmtH(near.H,1)} from ${Math.round(near.D)}°</span>`:''}<span><span style="color:#3DDC84">■</span> window ${lo0}–${hi0}°</span>${dFc!=null?`<span><span style="color:#2EC4B6">▼</span> buoy now, ${Math.round(((dFc%360)+360)%360)}°</span>`:''}</div>`;
 }
-function renderTrend(){
-  const S=SPOTS[spotKey];const useId=!data.buoy[S.buoyIn]&&S.buoyOut&&data.buoy[S.buoyOut]?S.buoyOut:S.buoyIn;const b=data.buoy[useId];const svg=$('trend'),word=$('tr-word');
-  $('tr-lbl').textContent=`Last 24 hours · ${useId} · ${b&&b.seriesKind?b.seriesKind:'swell height'}`;
-  const ser=b&&b.series?b.series.filter(x=>x.H!=null&&x.H>=0):[];
-  if(ser.length<3){svg.innerHTML='<text x="200" y="62" text-anchor="middle" font-size="12" fill="#7A7A85">No buoy history to draw right now</text>';word.textContent='';return;}
-  const W=400,H=118,L=40,R=16,T=14,Bm=24;const t1=Date.now(),t0=t1-24*3600000;
-  const u=m=>FT?m/0.3048:m;const vmax=Math.max(0.3,...ser.map(x=>u(x.H)));
-  const step=[0.5,1,2,3,4,5,10,20].find(v=>v>=vmax*1.2/3)||20;const top=Math.max(step*2,Math.ceil(vmax*1.2/step)*step);
-  const X=t=>L+(W-L-R)*Math.min(1,Math.max(0,(new Date(t).getTime()-t0)/(t1-t0)));const Y=v=>T+(H-T-Bm)*(1-v/top);
-  let g='';
-  for(let v=0;v<=top+1e-9;v+=step){const y=Y(v).toFixed(1);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#1E1E24"></line><text x="${L-6}" y="${(+y+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#7A7A85">${v}${v>=top-1e-9?(FT?' ft':' m'):''}</text>`;}
-  [[t0,'24 h ago','start'],[t0+12*3600000,'12 h ago','middle'],[t1,'now','end']].forEach(([t,l,a])=>{g+=`<text x="${X(t).toFixed(1)}" y="${H-6}" text-anchor="${a}" font-size="10" fill="#7A7A85">${l}</text>`;});
-  const pts=ser.map(x=>[X(x.t),Y(u(x.H))]);
-  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
-  g+=`<path d="${line} L${pts[pts.length-1][0].toFixed(1)} ${Y(0).toFixed(1)} L${pts[0][0].toFixed(1)} ${Y(0).toFixed(1)} Z" fill="rgba(46,196,182,.14)"></path><path d="${line}" fill="none" stroke="#2EC4B6" stroke-width="2" stroke-linejoin="round"></path>`;
-  const last=ser[ser.length-1],lp=pts[pts.length-1];
-  g+=`<circle cx="${lp[0].toFixed(1)}" cy="${lp[1].toFixed(1)}" r="4.5" fill="#FFA02E"></circle><text x="${(lp[0]-8).toFixed(1)}" y="${(lp[1]-9).toFixed(1)}" text-anchor="end" font-size="12" font-weight="700" fill="#F2EFE6">${fmtH(last.H,1)}${last.T!=null?' @ '+Math.round(last.T)+' s':''}</text>`;
-  svg.innerHTML=g;
-  svg.onpointermove=e=>{const r=svg.getBoundingClientRect();const vx=(e.clientX-r.left)/r.width*W;let bi=0,bd=Infinity;pts.forEach((p,i)=>{const d=Math.abs(p[0]-vx);if(d<bd){bd=d;bi=i;}});
-    const p=pts[bi],x=ser[bi];let c=svg.querySelector('#tr-x');if(!c){c=document.createElementNS('http://www.w3.org/2000/svg','g');c.id='tr-x';svg.appendChild(c);}
-    c.innerHTML=`<line x1="${p[0].toFixed(1)}" x2="${p[0].toFixed(1)}" y1="${T}" y2="${Y(0).toFixed(1)}" stroke="#7A7A85" stroke-dasharray="2 3"></line><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.5" fill="#2EC4B6" stroke="#101014" stroke-width="2"></circle>`;
-    tipShow(`<b>${fmtH(x.H,1)}${x.T!=null?' @ '+Math.round(x.T)+' s':''}</b><br>${new Date(x.t).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:TZ})}`,e);};
-  svg.onpointerleave=()=>{const c=svg.querySelector('#tr-x');if(c)c.remove();tipHide();};
-  // building, fading or steady: latest reading against the one closest to six hours earlier
-  const tl=new Date(last.t).getTime();let ref=ser[0],bd=Infinity;ser.forEach(x=>{const d=Math.abs(tl-6*3600000-new Date(x.t).getTime());if(d<bd){bd=d;ref=x;}});
-  const hrs=Math.max(1,Math.round((tl-new Date(ref.t).getTime())/3600000));
-  const ratio=last.H/Math.max(ref.H,0.01);const w=ratio>1.15?['Building','var(--green)']:ratio<0.87?['Fading','var(--gold)']:['Steady','#A7A49B'];
-  word.innerHTML=`<span style="color:${w[1]};font-weight:700">${w[0]}</span> · ${fmtH(ref.H,1)} → ${fmtH(last.H,1)} in ${hrs} h`;
-  svg.setAttribute('aria-label',`Buoy ${b.seriesKind} over the last 24 hours, ${w[0].toLowerCase()}, now ${fmtH(last.H,1)}`);
+const TEAL='#2EC4B6',CHOP='#6C6C78';
+function waterPic(H,T){ // the water itself: long smooth lines for swell, short jagged ones for chop; spacing follows the period, height the wave height
+  const f=n=>(+n).toFixed(1),k=Math.max(.45,Math.min(1.25,.5+H/2.4));const swell=T>=P.minPeriod;let g='<rect width="520" height="170" fill="#0F2A33"></rect>';
+  if(swell){const L=Math.max(100,Math.min(360,260*(T/13)**2)),q=L/2;[[52,17,.45],[92,22,.75],[136,26,1]].forEach(([y,a,o])=>{const h=a*k*1.6;let d=`M${f(-L)} ${y}`;for(let x=-L;x<520+L;x+=L)d+=`c${f(q*.36)} ${f(-h)} ${f(q*.64)} ${f(-h)} ${f(q)} 0s${f(q*.64)} ${f(h)} ${f(q)} 0`;g+=`<path d="${d}V170H${f(-L)}Z" fill="${TEAL}" opacity="${o}"></path>`;});}
+  else{const L=Math.max(15,Math.min(60,24*(T/4)**2));let n=7;const rnd=()=>{n=(n*137+53)%211;return n/211;};[[58,20,.4],[98,26,.65],[138,30,1]].forEach(([y,a,o])=>{let d=`M-10 ${y}`,x=-10;while(x<530){const w=L*(.7+rnd()*.55),h=a*k*(.55+rnd()*.6);d+=`l${f(w*.62)} ${f(-h)}l${f(w*.38)} ${f(h)}`;x+=w;}g+=`<path d="${d}V170H-10Z" fill="${CHOP}" opacity="${o}"></path>`;});}
+  return `<svg viewBox="0 0 520 170" role="img" aria-label="${swell?'Long smooth swell lines':'Short jagged wind chop'}">${g}</svg>`;
+}
+function nowBuoy(){const S=SPOTS[spotKey];return S.buoyOut&&data.buoy[S.buoyOut]?S.buoyOut:S.buoyIn;} // what is in the water nearest the beach
+function renderTrend(b){ // one bar an hour, teal while swell was running, grey while it was only chop
+  const svg=$('trend');const u=m=>FT?m/0.3048:m;const now=Date.now(),bars=Array(24).fill(null);
+  (b&&b.series||[]).forEach(x=>{if(x.H==null||x.H<0)return;const i=23-Math.floor((now-new Date(x.t).getTime())/3600000);if(i>=0&&i<24)bars[i]=x;}); // readings run oldest to newest, so each hour keeps its latest
+  svg.onpointermove=svg.onpointerleave=null;
+  if(bars.filter(Boolean).length<3){svg.innerHTML='<text x="200" y="62" text-anchor="middle" font-size="12" fill="#A7A49B">No buoy history to draw right now</text>';return;}
+  const W=400,B=108,T=26,w=W/24,vmax=Math.max(u(.3),...bars.map(x=>x?u(x.H):0));const swell=x=>x.T!=null&&x.T>=P.minPeriod;
+  const step=[.5,1,2,3,5,10,20].filter(v=>v<=vmax*.8).pop()||.5;const Y=v=>B-(B-T)*v/vmax;let g='';
+  bars.forEach((x,i)=>{if(x)g+=`<rect x="${(i*w+1).toFixed(1)}" y="${Y(u(x.H)).toFixed(1)}" width="${(w-2).toFixed(1)}" height="${(B-Y(u(x.H))).toFixed(1)}" fill="${swell(x)?TEAL:CHOP}"></rect>`;});
+  g+=`<line x1="0" x2="${W}" y1="${Y(step).toFixed(1)}" y2="${Y(step).toFixed(1)}" stroke="#F2EFE6" stroke-opacity=".28" stroke-dasharray="2 4"></line>`;
+  const run=want=>{let best=null,s=-1;for(let i=0;i<=24;i++){const on=i<24&&bars[i]&&swell(bars[i])===want;if(on&&s<0)s=i;if(!on&&s>=0){if(!best||i-s>best[1]-best[0])best=[s,i];s=-1;}}return best;};
+  [[true,'SWELL',TEAL,3],[false,'WIND CHOP','#B9B9C4',5]].forEach(([want,t,c,min])=>{const q=run(want);if(!q||q[1]-q[0]<min)return;
+    const half=t.length*3.9;const x=Math.max(half,Math.min(W-half,(q[0]+q[1])/2*w));let y=B;bars.forEach((v,i)=>{if(v&&(i+1)*w>x-half&&i*w<x+half)y=Math.min(y,Y(u(v.H)));});
+    g+=`<text x="${x.toFixed(1)}" y="${(y-7).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="${c}">${t}</text>`;});
+  g+=`<text x="0" y="124" font-size="11" fill="#A7A49B">24 h ago</text><text x="${W}" y="124" text-anchor="end" font-size="11" fill="#A7A49B">now</text><text x="${W/2}" y="124" text-anchor="middle" font-size="11" fill="#A7A49B">dotted line ${step} ${FT?'ft':'m'}</text>`;
+  svg.innerHTML=g;const hrs=bars.filter(x=>x&&swell(x)).length;svg.setAttribute('aria-label',`The last 24 hours at the buoy: swell in ${hrs} of them, wind chop in the rest`);
+  svg.onpointermove=e=>{const r=svg.getBoundingClientRect();const x=bars[Math.max(0,Math.min(23,Math.floor((e.clientX-r.left)/r.width*24)))];if(!x){tipHide();return;}
+    tipShow(`<b>${fmtH(x.H,1)}${x.T!=null?', a wave every '+Math.round(x.T)+' s':''}</b><br>${new Date(x.t).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:TZ})}`,e);};
+  svg.onpointerleave=tipHide;
 }
 function renderReality(){
-  renderTrend();
-  const el=$('buoy-kv');const head=$('buoy-head');const S=SPOTS[spotKey];const R=PTS[S.ref];
-  $('b-lbl').textContent='Measured now · '+S.buoyIn;
-  if(!realityCheck){
-    const c=S.buoyOut?data.buoy[S.buoyOut]:null;const m=c?domPart(c.parts):null;const off=/^offline, last reading (.*)$/.exec(data.buoyErr||'');const down=off?(S.ref==='entrance'&&S.buoyIn==='46087'?'Entrance buoy':'Buoy '+S.buoyIn)+' offline since '+off[1]:data.buoyErr?BUOYS[S.buoyIn].name+': '+data.buoyErr:!data.buoy[S.buoyIn]?BUOYS[S.buoyIn].name+' has not loaded':!data.swell?'the offshore model has not loaded':'the current hour is not in the loaded forecast';
-    $('rose-win').setAttribute('d','');head.textContent='';el.innerHTML='';$('b-agree').style.color='var(--muted)';
-    if(m){ // the inner buoy still says what is getting through; its direction is not comparable with the window, so no arc
-      const ago=Math.round((Date.now()-new Date(c.t).getTime())/60000);
-      $('b-lbl').textContent='Measured now · '+S.buoyOut;
-      $('b-main').innerHTML=`${fmtH(m.H,1)} @ ${m.T.toFixed(0)} s <span style="color:var(--teal)">${compass(m.D)} ${Math.round(m.D)}°</span>`;
-      $('b-kind').textContent=`off Port Angeles${m.T<P.minPeriod?', mostly wind chop':''} · ${ago} min ago`;
-      $('rose-arrow').setAttribute('opacity','1');$('rose-arrow').setAttribute('transform',`rotate(${Math.round(m.D)} 59 59)`);
-      head.textContent='Swell reads about 290 to 307° at this buoy whatever its angle outside, because the Strait steers it. Watch its height, not its direction.';
-    }else{
-      $('b-main').textContent='no reading';$('b-kind').textContent='';$('rose-arrow').setAttribute('opacity','0');}
-    $('b-agree').textContent=down;$('b-out').textContent='forecast not buoy-checked';
-    el.innerHTML=`<b>${BUOYS[S.buoyIn].name}</b><span>${data.buoyErr||'no reading'}</span>`+(m?`<b>${BUOYS[S.buoyOut].name}</b><span>${fmtH(m.H,1)} at ${m.T.toFixed(0)} s from ${compass(m.D)} (${Math.round(m.D)}°)</span>`:'');
-    renderGaugeForDay();
-    return;}
-  const r=realityCheck;const b=r.buoy;const main=b.parts.slice().sort((x,y)=>(y.H*y.H*(y.T||0))-(x.H*x.H*(x.T||0)))[0];
-  const ago=Math.round((Date.now()-new Date(b.t).getTime())/60000);
-  if(main){$('b-main').innerHTML=`${fmtH(main.H,0)} @ ${main.T==null?'?':main.T.toFixed(0)} s <span style="color:var(--teal)">${compass(main.D)}${main.D==null?'':' '+Math.round(main.D)+'°'}</span>`;
-    $('rose-arrow').setAttribute('opacity','1');$('rose-arrow').setAttribute('transform',`rotate(${Math.round(main.D||0)} 59 59)`);
-    const inWin=main.T!=null&&main.T>=P.minPeriod&&dirCredit(main.D)>=.99;
-    $('b-kind').textContent=(main.T!=null&&main.T<P.minPeriod?'short period, mostly chop':inWin?'aligned with the beach':'not aimed at the beach')+` · ${ago} min ago`;}
-  else{$('b-main').textContent='no wave reading';$('b-kind').textContent='';$('rose-arrow').setAttribute('opacity','0');}
-  // direction window arc on the rose
-  const lo=P.winLo,hi=P.winHi;const pt=a=>{const rad=(a-90)*Math.PI/180;return [59+52*Math.cos(rad),59+52*Math.sin(rad)];};const [x1,y1]=pt(lo),[x2,y2]=pt(hi);const large=((hi-lo+360)%360)>180?1:0;
-  $('rose-win').setAttribute('d',`M${x1.toFixed(1)} ${y1.toFixed(1)} A52 52 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`);
-  const big=Math.max(r.buoyE,r.modelE);let s2,col='var(--muted)';
-  if(big<P.eMin*0.5)s2='too little usable swell to compare';else{const ratio=r.buoyE/Math.max(r.modelE,0.01);if(ratio>2){s2='more than the models expected';col='var(--green)';}else if(ratio<0.5){s2='less than the models expected';col='var(--red)';}else{s2='matches the models';col='var(--green)';}}
-  $('b-agree').textContent=s2;$('b-agree').style.color=col;
-  let s3='';if(r.bOut){const c=r.bOut;const m2=domPart(c.parts);if(m2&&main)s3=m2.T<P.minPeriod?`off Port Angeles: ${fmtH(m2.H,1)}, mostly wind chop`:`off Port Angeles: ${fmtH(m2.H,1)} from ${Math.round(m2.D)}°, ${Math.round(100*m2.H/main.H)}% got through`;}
-  $('b-out').textContent=s3;
-  renderGaugeForDay();
-  const when=new Date(b.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:TZ});
+  const el=$('buoy-kv'),head=$('buoy-head'),S=SPOTS[spotKey],R=PTS[S.ref],r=realityCheck;
+  const id=nowBuoy(),b=data.buoy[id],m=b?domPart(b.parts):null;
+  const clock=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:TZ});
+  $('b-lbl').textContent='Right now · '+BUOYS[id].short;renderTrend(b);
+  $('b-agree').textContent='';
+  if(m){const swell=m.T>=P.minPeriod,flat=m.H<.15;
+    $('water').innerHTML=waterPic(m.H,m.T);$('b-main').textContent=flat?'NEARLY FLAT':swell?'SWELL IN THE WATER':'MOSTLY WIND CHOP';$('b-main').style.color=swell&&!flat?'var(--teal)':'#B9B9C4';
+    $('b-kind').textContent=`${fmtH(m.H,1)}, a wave every ${Math.round(m.T)} seconds, at ${clock(b.t)}`;
+  }else{$('water').innerHTML='';$('b-main').style.color='';$('b-main').textContent=b&&b.wvht!=null?fmtH(b.wvht,1)+' OF WAVES':'NO BUOY READING';$('b-kind').textContent=b?'at '+clock(b.t):data.buoyErr?BUOYS[S.buoyIn].short+' is '+data.buoyErr:'';}
+  if(r){const big=Math.max(r.buoyE,r.modelE);
+    if(big>=P.eMin*0.5){const q=r.buoyE/Math.max(r.modelE,0.01);const [t,c]=q>2?['More swell than the models expected','var(--green)']:q<0.5?['Less swell than the models expected','var(--red)']:['Matches the models','var(--green)'];$('b-agree').textContent=t;$('b-agree').style.color=c;}}
+  // the detail, for when it's wanted
+  const say=c=>c.parts.length?c.parts.map(p=>`${fmtH(p.H,1)} at ${p.T==null?'?':p.T.toFixed(0)} s from ${compass(p.D)}${p.D==null?'':' ('+Math.round(p.D)+'°)'}`).join(', '):c.wvht!=null?fmtH(c.wvht,1)+' total, no period or direction':'no wave data';
   const rows=[];
-  rows.push([BUOYS[S.buoyIn].name,`${when}: ${b.parts.map(p=>`${fmtH(p.H)} at ${p.T==null?'?':p.T.toFixed(0)} s from ${compass(p.D)}${p.D==null?'':' ('+Math.round(p.D)+'°)'}`).join(', ')||'no wave data'}${b.ws!=null?`; wind ${Math.round(b.ws)} kn ${compass(b.wdir)}`:''}`]);
-  rows.push(['Usable swell energy now',`buoy ${r.buoyE.toFixed(0)} · GFS at ${R.name} ${r.modelE.toFixed(0)}${r.nwsE!=null?' · NWS wave detail '+r.nwsE.toFixed(0):''}`]);
-  if(r.bOut){const c=r.bOut;const w2=new Date(c.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:TZ});rows.push([BUOYS[S.buoyOut].name,`${w2}: ${c.parts.length?c.parts.map(p=>`${fmtH(p.H)} at ${p.T==null?'?':p.T.toFixed(0)} s from ${compass(p.D)}${p.D==null?'':' ('+Math.round(p.D)+'°)'}`).join(', '):(c.wvht!=null?fmtH(c.wvht)+' total, no period or direction':'no wave data')}`]);}
+  [S.buoyIn,S.buoyOut].filter(Boolean).forEach(k=>{const c=data.buoy[k];rows.push([BUOYS[k].name,c?`${clock(c.t)}: ${say(c)}${c.ws!=null?`; wind ${Math.round(c.ws)} kn ${compass(c.wdir)}`:''}`:k===S.buoyIn&&data.buoyErr?data.buoyErr:'no reading']);});
+  if(r){rows.push(['Usable swell energy now',`buoy ${r.buoyE.toFixed(0)} · GFS at ${R.name} ${r.modelE.toFixed(0)}${r.nwsE!=null?' · NWS wave detail '+r.nwsE.toFixed(0):''}`]);
+    const main=domPart(r.buoy.parts),m2=r.bOut&&domPart(r.bOut.parts);if(main&&m2&&m2.T>=P.minPeriod)rows.push(['Height that got through',Math.round(100*m2.H/main.H)+'%']);}
+  else rows.push(['Forecast check','not possible right now: '+(data.buoy[S.buoyIn]?'the current hour is not in the loaded forecast':'the '+BUOYS[S.buoyIn].short+' is silent')]);
   el.innerHTML=rows.map(([k,v])=>`<b>${k}</b><span>${v}</span>`).join('');
-  head.textContent='The green arc on the rose is this spot\'s swell direction window; the arrow is where the buoy says the swell is coming from.';
+  head.textContent=id==='46267'?'Swell reads about 290 to 307° at the Port Angeles buoy whatever its angle outside, because the Strait steers it. Watch its height, not its direction.':'';
 }
 
 // ---- log UI ----
@@ -1356,6 +1414,7 @@ function renderReport(){
 async function boot(){
   renderSpotButtons();fillTune();initLog();
   $('tog-detail').addEventListener('click',()=>{const on=document.body.classList.toggle('showdet');$('tog-detail').textContent=on?'Hide the four estimates':'Show the four estimates';});
+  $('mapkey').addEventListener('toggle',renderMapKey);
   $('tog-night').addEventListener('click',()=>{showNight=!showNight;$('tog-night').textContent=showNight?'Hide night hours':'Show night hours';renderDetail();});
   $('v-spot').textContent=SPOTS[spotKey].name.toUpperCase();setLoading(6);renderBoard();
   // the sheet can take several seconds to answer; show the forecast as soon as it's in and fold the log in when it arrives
@@ -1368,6 +1427,7 @@ function noData(){$('v-verb').textContent='NO DATA';$('v-when').textContent='For
 if(window.ResizeObserver){ // re-scale the bars whenever a chart changes size
   new ResizeObserver(()=>{if(hours.length&&Math.abs($('days').clientHeight-lastDaysH)>2)renderDays();}).observe($('days'));
   new ResizeObserver(()=>{if(hours.length&&selDay&&(Math.abs($('strip').clientHeight-lastStripH)>2||Math.abs($('strip').clientWidth-lastStripW)>2))renderDetail();}).observe($('strip'));
+  new ResizeObserver(()=>{const w=$('swellmap').clientWidth;if(hours.length&&w&&mapSpec(w).W!==mapSpec(mapSize).W)renderGaugeForDay();}).observe($('swellmap'));
 }
 boot();
 })();
