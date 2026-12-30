@@ -661,9 +661,10 @@ async function readBuoy(B){
     out={t,wvht,parts,ws:wrow[10]==null?null:wrow[10]*1.94384,wdir:wrow[11]};
     const useSw=rows.filter(r=>r[4]!=null).length>=8; // swell height is reported less often than total height, but it's what Measured now shows
     out.series=rows.map(r=>({t:r[0],H:useSw?r[4]:r[1],T:useSw?r[5]:r[2]})).filter(x=>x.H!=null);out.seriesKind=useSw?'swell height':'wave height';
-  }else{ // Scripps (CDIP) buoys, read from Scripps directly: the IOOS copy can run hours behind
-    const j=await getJSON(`${CDIP}time,waveHs,waveTp,waveDp,waveFlagPrimary&station_id=%22${B.ds}%22&time%3E=now-24hours`);
-    const rows=j.table.rows.filter(r=>r[1]!=null&&(r[4]==null||r[4]===1)).sort((a,b)=>a[0]<b[0]?-1:1);
+  }else{ // Scripps (CDIP) buoys, read from Scripps directly: the IOOS copy can run hours behind.
+    // Ask for four days and trim here: Scripps refuses short windows when its own 'latest time' label lags.
+    const j=await getJSON(`${CDIP}time,waveHs,waveTp,waveDp,waveFlagPrimary&station_id=%22${B.ds}%22&time%3E=now-4days`);
+    const rows=j.table.rows.filter(r=>r[1]!=null&&(r[4]==null||r[4]===1)&&Date.now()-new Date(r[0]).getTime()<=24*3600000).sort((a,b)=>a[0]<b[0]?-1:1);
     const rev=[...rows].reverse().filter(fresh);
     const last=rev.find(r=>r[2]!=null&&r[3]!=null)||rev[0];
     if(!last)throw new Error('no recent wave rows');
