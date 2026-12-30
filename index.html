@@ -1120,19 +1120,18 @@ function renderReality(){
   const el=$('buoy-kv');const head=$('buoy-head');const S=SPOTS[spotKey];const R=PTS[S.ref];
   $('b-lbl').textContent='Measured now · '+S.buoyIn;
   if(!realityCheck){
-    const down=data.buoyErr?BUOYS[S.buoyIn].name+': '+data.buoyErr:!data.buoy[S.buoyIn]?BUOYS[S.buoyIn].name+' has not loaded':!data.swell?'the offshore model has not loaded':'the current hour is not in the loaded forecast';
-    const c=S.buoyOut?data.buoy[S.buoyOut]:null;const m=c?domPart(c.parts):null;
+    const c=S.buoyOut?data.buoy[S.buoyOut]:null;const m=c?domPart(c.parts):null;const off=/^offline, last reading (.*)$/.exec(data.buoyErr||'');const down=off?(S.ref==='entrance'&&S.buoyIn==='46087'?'Entrance buoy':'Buoy '+S.buoyIn)+' offline since '+off[1]:data.buoyErr?BUOYS[S.buoyIn].name+': '+data.buoyErr:!data.buoy[S.buoyIn]?BUOYS[S.buoyIn].name+' has not loaded':!data.swell?'the offshore model has not loaded':'the current hour is not in the loaded forecast';
     $('rose-win').setAttribute('d','');head.textContent='';el.innerHTML='';$('b-agree').style.color='var(--muted)';
     if(m){ // the inner buoy still says what is getting through; its direction is not comparable with the window, so no arc
       const ago=Math.round((Date.now()-new Date(c.t).getTime())/60000);
       $('b-lbl').textContent='Measured now · '+S.buoyOut;
       $('b-main').innerHTML=`${fmtH(m.H,1)} @ ${m.T.toFixed(0)} s <span style="color:var(--teal)">${compass(m.D)} ${Math.round(m.D)}°</span>`;
-      $('b-kind').textContent=`just off Port Angeles, ${m.T<P.minPeriod?'mostly wind chop right now':'swell that made it down the Strait'} · ${ago} min ago`;
+      $('b-kind').textContent=`off Port Angeles${m.T<P.minPeriod?', mostly wind chop':''} · ${ago} min ago`;
       $('rose-arrow').setAttribute('opacity','1');$('rose-arrow').setAttribute('transform',`rotate(${Math.round(m.D)} 59 59)`);
       head.textContent='Swell reads about 290 to 307° at this buoy whatever its angle outside, because the Strait steers it. Watch its height, not its direction.';
     }else{
       $('b-main').textContent='no reading';$('b-kind').textContent='';$('rose-arrow').setAttribute('opacity','0');}
-    $('b-agree').textContent=down;$('b-out').textContent='so the forecast is not buoy-checked right now';
+    $('b-agree').textContent=down;$('b-out').textContent='forecast not buoy-checked';
     el.innerHTML=`<b>${BUOYS[S.buoyIn].name}</b><span>${data.buoyErr||'no reading'}</span>`+(m?`<b>${BUOYS[S.buoyOut].name}</b><span>${fmtH(m.H,1)} at ${m.T.toFixed(0)} s from ${compass(m.D)} (${Math.round(m.D)}°)</span>`:'');
     renderGaugeForDay();
     return;}
