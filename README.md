@@ -2,7 +2,7 @@
 
 A single-page surf forecast for Washington spots (Crescent Beach, Twin Rivers, Fort Ebey, Westport) that scores each daylight hour from four independent sources and checks the models against the buoys.
 
-Everything runs in the browser. There is no server. Data comes live from Open-Meteo (NOAA GFS Wave and Météo-France MFWAM), NOAA CO-OPS tides, the NWS coastal waters forecast via api.weather.gov, and NDBC/CDIP buoys via the IOOS ERDDAP mirror.
+Everything runs in the browser. There is no server. Data comes live from Open-Meteo (NOAA GFS Wave and Météo-France MFWAM), NOAA CO-OPS tides, the NWS coastal waters forecast via api.weather.gov, and NDBC buoys via the IOOS ERDDAP mirror and Scripps (CDIP) buoys direct from Scripps.
 
 ## Session log
 
