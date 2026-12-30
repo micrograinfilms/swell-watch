@@ -1092,7 +1092,7 @@ function renderWindowGauge(dNow,dFc,when,fc,near){
   g+=`<path d="${arc(wlo,whi,R)}" fill="none" stroke="#3DDC84" stroke-width="20"></path>`;
   for(let deg=Math.ceil(lo/10)*10;deg<=lo+SPAN;deg+=10){const x=deg-lo;const [a1,b1]=pt(x,R+13),[a2,b2]=pt(x,R+(deg%30===0?21:17));g+=`<line x1="${f(a1)}" y1="${f(b1)}" x2="${f(a2)}" y2="${f(b2)}" stroke="#4A4A55" stroke-width="${deg%30===0?1.5:1}"></line>`;}
   for(let k=Math.ceil(lo/22.5);k*22.5<=lo+SPAN;k++){const deg=k*22.5,x=deg-lo;if(x<6||x>SPAN-6)continue;const [tx,ty]=pt(x,R+33);g+=`<text x="${f(tx)}" y="${f(ty+4)}" text-anchor="middle" font-size="11" fill="#A7A49B" letter-spacing="1">${CN[((k%16)+16)%16]}</text>`;}
-  [[wlo,lo0],[whi,hi0]].forEach(([x,d])=>{const [tx,ty]=pt(x,R-26);g+=`<text x="${f(tx)}" y="${f(ty+4)}" text-anchor="middle" font-size="11" font-weight="700" fill="#3DDC84">${Math.round(((d%360)+360)%360)}°</text>`;});
+  [[wlo+5.5,lo0],[whi-5.5,hi0]].forEach(([x,d])=>{const [tx,ty]=pt(x,R);const turn=90-ang(x)*180/Math.PI;g+=`<text transform="translate(${f(tx)} ${f(ty)}) rotate(${f(turn)})" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#0B0B0E">${Math.round(((d%360)+360)%360)}</text>`;});
   if(dFc!=null){const x=rel(dFc);if(x>=0&&x<=SPAN){const [p1x,p1y]=pt(x,R+11),[p2x,p2y]=pt(x-2.6,R+24),[p3x,p3y]=pt(x+2.6,R+24);g+=`<polygon points="${f(p1x)},${f(p1y)} ${f(p2x)},${f(p2y)} ${f(p3x)},${f(p3y)}" fill="#2EC4B6"></polygon>`;}}
   // the swell is a beam coming in from its direction: thickness = how big it is, colour = how well it's aimed
   let words='NO SWELL',scol='#7A7A85',num='';
