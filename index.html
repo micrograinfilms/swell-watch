@@ -1091,7 +1091,6 @@ function renderWindowGauge(dNow,dFc,when,fc,near,energy){
     g+=`<path d="${arc(whi+fade*a,whi+fade*b,R)}" fill="none" stroke="#3DDC84" stroke-width="20" opacity="${op}"></path>`;});
   g+=`<path d="${arc(wlo,whi,R)}" fill="none" stroke="#3DDC84" stroke-width="20"></path>`;
   [[wlo+7,lo0],[whi-7,hi0]].forEach(([x,d])=>{const [tx,ty]=pt(x,R);const turn=90-ang(x)*180/Math.PI;g+=`<text transform="translate(${f(tx)} ${f(ty)}) rotate(${f(turn)})" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#0B0B0E">${Math.round(((d%360)+360)%360)}</text>`;});
-  if(dFc!=null){const x=rel(dFc);if(x>=0&&x<=SPAN){const [p1x,p1y]=pt(x,R+11),[p2x,p2y]=pt(x-2.6,R+24),[p3x,p3y]=pt(x+2.6,R+24);g+=`<polygon points="${f(p1x)},${f(p1y)} ${f(p2x)},${f(p2y)} ${f(p3x)},${f(p3y)}" fill="#2EC4B6"></polygon>`;}}
   // one question: how much of the swell gets in? The arc is the doorway. Outside it, the beam is the whole swell;
   // inside, it is what gets through, coloured like the Energy score (before wind and tide).
   let words='NO SWELL',scol='#7A7A85',line='';
@@ -1112,7 +1111,7 @@ function renderWindowGauge(dNow,dFc,when,fc,near,energy){
   const kv=$('dial-kv');if(kv)kv.innerHTML=[['Forecast at '+place,fc?`${fmtH(fc.H)} @ ${fc.T.toFixed(0)} s from ${Math.round(((dNow%360)+360)%360)}°; ${Math.round(100*dirCredit(dNow))}% of it counts at this angle`:'no swell'],
     S.group==='Strait'&&near?['Near '+S.name+', after the Strait bends it',`${fmtH(near.H,1)} from ${Math.round(near.D)}°`]:null,
     ['Best angles for '+S.name,`${Math.round(((lo0%360)+360)%360)} to ${Math.round(((hi0%360)+360)%360)}°`],
-    dFc!=null?['Buoy now (teal marker)',`${Math.round(((dFc%360)+360)%360)}°`]:null].filter(Boolean).map(([k,v])=>`<b>${k}</b><span>${v}</span>`).join('');
+    dFc!=null?['Buoy now',`${Math.round(((dFc%360)+360)%360)}°`]:null].filter(Boolean).map(([k,v])=>`<b>${k}</b><span>${v}</span>`).join('');
 }
 function renderTrend(){
   const S=SPOTS[spotKey];const useId=!data.buoy[S.buoyIn]&&S.buoyOut&&data.buoy[S.buoyOut]?S.buoyOut:S.buoyIn;const b=data.buoy[useId];const svg=$('trend'),word=$('tr-word');
