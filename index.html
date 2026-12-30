@@ -733,7 +733,6 @@ async function syncLogFromSheet(){
     if(!Array.isArray(j.rows))throw new Error('bad response');
     const byId={};LOG.forEach(x=>byId[x.id]=x);j.rows.forEach(x=>{x.t=normT(x.t);if(!(byId[x.id]&&byId[x.id].unsynced))byId[x.id]=x;});
     LOG=Object.values(byId);saveLocalLog(LOG);setSt('st-log','on',`Sheet ${LOG.length}`);
-    for(const x of LOG.filter(x=>x.unsynced)){if(await pushToSheet(x)){delete x.unsynced;saveLocalLog(LOG);}} // sessions saved with no signal
   }catch(e){setSt('st-log','err','Sheet unreachable');}
 }
 async function pushToSheet(entry){
@@ -1252,12 +1251,13 @@ function getAhead(k,t){
   aheadLine=p.catch(()=>{});return p;
 }
 function aheadOf(r){return (r.snap&&r.snap.ahead)||AHEAD[aheadKey(r.spot,r.t)]||null;}
-async function fillAhead(){ // sessions that don't have one yet: look it up, then put it in the sheet too
+async function finishSessions(){ // look up any missing day-before forecast, and send the sheet whatever it hasn't had (saved with no signal)
   for(const r of LOG.slice()){
-    if(!SPOTS[r.spot]||(r.snap&&r.snap.ahead)||r.t>nowLocalISO().slice(0,13)+':59')continue;
-    try{const a=await getAhead(r.spot,r.t);const x=LOG.find(e=>String(e.id)===String(r.id));if(!x)continue;
-      x.snap=Object.assign({},x.snap,{ahead:a});x.unsynced=true;saveLocalLog(LOG);if(await pushToSheet(x)){delete x.unsynced;saveLocalLog(LOG);}
-      renderLog();}catch(e){}
+    const now=()=>LOG.find(e=>String(e.id)===String(r.id)); // the log can be replaced while we wait
+    if(SPOTS[r.spot]&&!(r.snap&&r.snap.ahead)&&r.t<=nowLocalISO().slice(0,13)+':59'){
+      const a=await getAhead(r.spot,r.t).catch(()=>null);const x=now();
+      if(a&&x){x.snap=Object.assign({},x.snap,{ahead:a});x.unsynced=true;saveLocalLog(LOG);renderLog();}}
+    const x=now();if(x&&x.unsynced&&await pushToSheet(x)){delete x.unsynced;saveLocalLog(LOG);}
   }
 }
 function rankArr(a){const idx=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]);const r=new Array(a.length);let i=0;while(i<idx.length){let j=i;while(j+1<idx.length&&idx[j+1][0]===idx[i][0])j++;for(let k=i;k<=j;k++)r[idx[k][1]]=(i+j)/2+1;i=j+1;}return r;}
@@ -1334,7 +1334,7 @@ async function boot(){
   $('tog-night').addEventListener('click',()=>{showNight=!showNight;$('tog-night').textContent=showNight?'Hide night hours':'Show night hours';renderDetail();});
   $('v-spot').textContent=SPOTS[spotKey].name.toUpperCase();setLoading(6);renderBoard();
   // the sheet can take several seconds to answer; show the forecast as soon as it's in and fold the log in when it arrives
-  const sheet=syncLogFromSheet().then(()=>{if(hours.length)compute();else renderLog();});sheet.then(()=>nap(4000)).then(fillAhead);
+  const sheet=syncLogFromSheet().then(()=>{if(hours.length)compute();else renderLog();});sheet.then(()=>nap(4000)).then(finishSessions);
   await loadSpotData();
   doneLoading();
   if(data.swell&&data.wind){compute();loadBoard();}
