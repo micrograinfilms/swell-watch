@@ -7,3 +7,5 @@ Everything runs in the browser. There is no server. Data comes live from Open-Me
 ## Session log
 
 By default the log is kept in the browser. To share it between phone and laptop, set up the Google Sheet in `apps-script.gs` and paste the deployed URL into `SHEET_URL` at the top of `index.html`.
+
+Each session is graded against the forecast from the evening before. Nothing is saved ahead of time: the app rebuilds that forecast from Open-Meteo's archive of past model runs and the bulletins the NWS keeps for a week, then stores it with the session.
