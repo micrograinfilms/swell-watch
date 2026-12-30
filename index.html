@@ -638,7 +638,7 @@ function parseNWSPeriods(section){
     const nd=new Date(day.getTime()+86400000);const nds=`${nd.getFullYear()}-${pad(nd.getMonth()+1)}-${pad(nd.getDate())}`;
     const start=isNight?ds+'T18:00':ds+'T06:00';const end=isNight?nds+'T06:00':ds+'T18:00';
     const comps=[];const wd=txt.match(/Wave Detail:\s*([^.]*)/i);
-    if(wd){const re=/([NSEW]{1,3})\s+(\d+(?:\.\d+)?)\s*ft\s+at\s+(\d+)\s+seconds?/gi;let c;while((c=re.exec(wd[1]))){const D=degOf(c[1]);if(D!=null)comps.push({H:+c[2]*0.3048,D,T:+c[3]});}}
+    if(wd){const re=/([NSEW]{1,3})\s+(\d+(?:\.\d+)?)\s*ft\s+at\s+(\d+)\s+seconds?/gi;let c;while((c=re.exec(wd[1]))){const D=degOf(c[1]);if(D!=null)comps.push({H:+c[2]*0.3048,D,T:+c[3],half:c[1].length>2?11.25:22.5});}}
     out.push({label,start,end,comps,txt});
   });
   return out;
@@ -795,6 +795,15 @@ function tideFactor(t){
   return {f,label:stage};
 }
 function nowLocalISO(){const s=new Date().toLocaleString('sv-SE',{timeZone:TZ});return s.slice(0,10)+'T'+s.slice(11,13)+':00';}
+// The NWS gives a compass word, not degrees: 'W' is anything from 248 to 292. Take the wave model's angle for the
+// swell nearest in period, held inside what the word allows, rather than pretending 'W' means exactly 270.
+function sharpen(c,model){
+  if(!c.half||!model.length)return c;
+  const near=model.filter(m=>m.H>0.15&&angDiff(m.D,c.D)<=c.half+22.5&&Math.abs(m.T-c.T)<=4).sort((a,b)=>Math.abs(a.T-c.T)-Math.abs(b.T-c.T))[0];
+  if(!near)return c;
+  let off=((near.D-c.D+540)%360)-180;off=Math.max(-c.half,Math.min(c.half,off));
+  return Object.assign({},c,{D:(c.D+off+360)%360});
+}
 function coreCompute(){
   if(!data.swell||!data.wind)return null;
   const S=SPOTS[spotKey];const R=PTS[S.ref];const dist=distKm(R,{lat:S.lat,lon:S.lon});
@@ -806,7 +815,7 @@ function coreCompute(){
   const arrA=sh.time.map(()=>[]),arrC=sh.time.map(()=>[]),arrD=sh.time.map(()=>[]);
   const shift=(i,T)=>i+Math.round(P.lagOn?lagHours(T,dist):0);
   sh.time.forEach((t,i)=>{componentsAt(sh,i,K3).forEach(c=>{const j=shift(i,c.T);if(j<N)arrA[j].push(Object.assign({lag:lagHours(c.T,dist)},c));});});
-  if(data.nwsPeriods){sh.time.forEach((t,i)=>{const p=data.nwsPeriods.find(p=>t>=p.start&&t<p.end);if(!p)return;p.comps.forEach(c=>{const j=shift(i,c.T);if(j<N)arrC[j].push(Object.assign({lag:lagHours(c.T,dist),label:p.label},c));});});}
+  if(data.nwsPeriods){sh.time.forEach((t,i)=>{const p=data.nwsPeriods.find(p=>t>=p.start&&t<p.end);if(!p)return;const model=componentsAt(sh,i,K3);p.comps.map(c=>sharpen(c,model)).forEach(c=>{const j=shift(i,c.T);if(j<N)arrC[j].push(Object.assign({lag:lagHours(c.T,dist),label:p.label},c));});});}
   const nowT=nowLocalISO();const nowI=sh.time.indexOf(nowT);
   const bIn=data.buoy[S.buoyIn];
   if(bIn&&nowI>=0){bIn.parts.forEach(c=>{const lag=P.lagOn?lagHours(c.T,dist):0;const j=nowI+Math.round(lag);for(let k=j;k<Math.min(N,j+3);k++)arrD[k].push(Object.assign({lag},c));});}
@@ -829,7 +838,7 @@ function coreCompute(){
   let rc=null;
   if(bIn&&nowI>=0){
     const modelNow=energyOf(componentsAt(sh,nowI,K3));const buoyNow=energyOf(bIn.parts);
-    let nwsNow=null;if(data.nwsPeriods){const p=data.nwsPeriods.find(p=>nowT>=p.start&&nowT<p.end);if(p)nwsNow=energyOf(p.comps);}
+    let nwsNow=null;if(data.nwsPeriods){const p=data.nwsPeriods.find(p=>nowT>=p.start&&nowT<p.end);if(p)nwsNow=energyOf(p.comps.map(c=>sharpen(c,componentsAt(sh,nowI,K3))));}
     rc={buoy:bIn,buoyE:buoyNow.E,modelE:modelNow.E,nwsE:nwsNow?nwsNow.E:null,bOut:S.buoyOut?data.buoy[S.buoyOut]||null:null};
   }
   return {hours:hrs,sun,realityCheck:rc};
