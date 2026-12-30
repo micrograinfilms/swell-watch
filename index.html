@@ -337,7 +337,7 @@ button.x{font:inherit;background:none;border:0;color:var(--red);cursor:pointer;p
       <svg id="trend" viewBox="0 0 400 118" width="100%" style="display:block;margin-top:8px" role="img" aria-label="Buoy swell height over the last 24 hours"></svg>
     </div>
     <div class="wgauge dash" id="wgauge"></div>
-    <details><summary>The numbers behind that</summary><div class="kv" id="buoy-kv" style="margin-top:8px"></div><p class="small" id="buoy-head" style="margin:8px 0 0"></p></details>
+    <details><summary>The numbers behind that</summary><div class="kv" id="dial-kv" style="margin-top:8px"></div><div class="kv" id="buoy-kv" style="margin-top:8px"></div><p class="small" id="buoy-head" style="margin:8px 0 0"></p></details>
   </section>
   </div>
 
@@ -1094,24 +1094,27 @@ function renderWindowGauge(dNow,dFc,when,fc,near){
   for(let k=Math.ceil(lo/22.5);k*22.5<=lo+SPAN;k++){const deg=k*22.5,x=deg-lo;if(x<6||x>SPAN-6)continue;const [tx,ty]=pt(x,R+33);g+=`<text x="${f(tx)}" y="${f(ty+4)}" text-anchor="middle" font-size="11" fill="#A7A49B" letter-spacing="1">${CN[((k%16)+16)%16]}</text>`;}
   [[wlo,lo0],[whi,hi0]].forEach(([x,d])=>{const [tx,ty]=pt(x,R-26);g+=`<text x="${f(tx)}" y="${f(ty+4)}" text-anchor="middle" font-size="11" font-weight="700" fill="#3DDC84">${Math.round(((d%360)+360)%360)}°</text>`;});
   if(dFc!=null){const x=rel(dFc);if(x>=0&&x<=SPAN){const [p1x,p1y]=pt(x,R+11),[p2x,p2y]=pt(x-2.6,R+24),[p3x,p3y]=pt(x+2.6,R+24);g+=`<polygon points="${f(p1x)},${f(p1y)} ${f(p2x)},${f(p2y)} ${f(p3x)},${f(p3y)}" fill="#2EC4B6"></polygon>`;}}
-  let status='NO SWELL IN THE FORECAST',scol='#7A7A85',num='—°';
-  if(dNow!=null){
-    const d=((dNow%360)+360)%360;num=`${Math.round(d)}°`;
-    const x=rel(d);const xc=Math.max(0,Math.min(SPAN,x));const out=x<0||x>SPAN;
-    const off=Math.min(angDiff(d,lo0),angDiff(d,hi0));const inWin=inArc(d,lo0,hi0);
-    const side=angDiff(d,lo0)<angDiff(d,hi0)?'SOUTH':'NORTH';
-    if(inWin){status='IN THE WINDOW';scol='#3DDC84';}
-    else if(off<=fade){status=`ON THE EDGE · ${Math.round(off)}° TOO FAR ${side}`;scol='#E6B93D';}
-    else{status=`OUTSIDE · ${Math.round(off)}° TOO FAR ${side}`;scol='#FF5C4D';}
-    const [nx,ny]=pt(xc,R-12);
-    g+=`<line x1="${cx}" y1="${cy}" x2="${f(nx)}" y2="${f(ny)}" stroke="${scol}" stroke-width="4" stroke-linecap="round"${out?' stroke-dasharray="6 5"':''}></line>`;
+  // the swell is a beam coming in from its direction: thickness = how big it is, colour = how well it's aimed
+  let words='NO SWELL',scol='#7A7A85',num='';
+  if(dNow!=null&&fc){
+    const d=((dNow%360)+360)%360;num=`${Math.round(d)}° ${compass(d)}`;
+    const E=fc.H*fc.H*fc.T;const cr=dirCredit(d);const chop=fc.T<P.minPeriod;
+    const size=E>=P.eGreat?'BIG':E>=P.eGood?'MEDIUM':'SMALL';
+    const aim=cr>=.99?['GOOD ANGLE','#3DDC84']:cr>0?['SO-SO ANGLE','#E6B93D']:['WRONG ANGLE','#FF5C4D'];
+    if(chop){words='JUST WIND CHOP';}else{words=`${size} SWELL, ${aim[0]}`;scol=aim[1];}
+    const xc=Math.max(0,Math.min(SPAN,rel(d)));const [ex,ey]=pt(xc,R-13);
+    const w=Math.max(4,Math.min(44,44*Math.sqrt(E/(P.eGreat*2))));const t=ang(xc);const px=Math.sin(t),py=Math.cos(t);
+    const q=(x,y,h)=>`${f(x+px*h)},${f(y+py*h)}`;
+    g+=`<polygon points="${q(ex,ey,w/2)} ${q(ex,ey,-w/2)} ${q(cx,cy,-Math.max(2,w/7))} ${q(cx,cy,Math.max(2,w/7))}" fill="${scol}" stroke="${scol}" stroke-width="2" stroke-linejoin="round"></polygon>`;
   }
-  g+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#FFA02E"></circle>`;
-  g+=`<text x="${cx}" y="${cy+24}" text-anchor="middle" font-size="11" letter-spacing="1" fill="#A7A49B">${when?('FORECAST · '+when).toUpperCase():''}</text>`;
-  g+=`<text x="${cx}" y="${cy+62}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="42" font-weight="700" fill="${scol}">${num}<tspan font-size="18" dx="8" fill="#A7A49B">${dNow!=null?compass(dNow):''}</tspan></text>`;
-  g+=`<text x="${cx}" y="${cy+84}" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1.5" fill="${scol}">${status}</text>`;
-  el.innerHTML=`<svg viewBox="0 0 320 260" role="img" aria-label="Forecast swell direction for ${place}, ${when}, ${num}, ${status.toLowerCase()}; window ${lo0} to ${hi0} degrees">${g}</svg>`+
-    `<div class="leg"><span><span style="color:${scol}">│</span> forecast for <b>${place}</b>${fc?`, ${fmtH(fc.H)} @ ${fc.T.toFixed(0)} s`:''}</span>${S.group==='Strait'&&near?`<span><span style="color:#2EC4B6">≈</span> after the Strait bends it, near ${S.name}: ${fmtH(near.H,1)} from ${Math.round(near.D)}°</span>`:''}<span><span style="color:#3DDC84">■</span> window ${lo0}–${hi0}°</span>${dFc!=null?`<span><span style="color:#2EC4B6">▼</span> buoy now, ${Math.round(((dFc%360)+360)%360)}°</span>`:''}</div>`;
+  g+=`<circle cx="${cx}" cy="${cy}" r="8" fill="#F2EFE6"></circle>`;
+  g+=`<text x="${cx}" y="${cy+36}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="19" font-weight="700" fill="${scol}">${words}</text>`;
+  g+=`<text x="${cx}" y="${cy+58}" text-anchor="middle" font-size="13" fill="#A7A49B">${[num,when].filter(Boolean).join(' · ')}</text>`;
+  el.innerHTML=`<svg viewBox="0 0 320 232" role="img" aria-label="${words.toLowerCase()}, ${num}, ${when}, at ${place}">${g}</svg>`;
+  const kv=$('dial-kv');if(kv)kv.innerHTML=[['Forecast at '+place,fc?`${fmtH(fc.H)} @ ${fc.T.toFixed(0)} s from ${Math.round(((dNow%360)+360)%360)}°; ${Math.round(100*dirCredit(dNow))}% of it counts at this angle`:'no swell'],
+    S.group==='Strait'&&near?['Near '+S.name+', after the Strait bends it',`${fmtH(near.H,1)} from ${Math.round(near.D)}°`]:null,
+    ['Best angles for '+S.name,`${Math.round(((lo0%360)+360)%360)} to ${Math.round(((hi0%360)+360)%360)}°`],
+    dFc!=null?['Buoy now (teal marker)',`${Math.round(((dFc%360)+360)%360)}°`]:null].filter(Boolean).map(([k,v])=>`<b>${k}</b><span>${v}</span>`).join('');
 }
 function renderTrend(){
   const S=SPOTS[spotKey];const useId=!data.buoy[S.buoyIn]&&S.buoyOut&&data.buoy[S.buoyOut]?S.buoyOut:S.buoyIn;const b=data.buoy[useId];const svg=$('trend'),word=$('tr-word');
